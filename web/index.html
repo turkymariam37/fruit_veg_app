@@ -1,0 +1,1216 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Food Quality Grading Assistant</title>
+  <style>
+    :root {
+      --font-base: 16.5px;
+      --bg: #f3f7f5;
+      --card: #ffffff;
+      --card-soft: #f7faf8;
+      --text: #16221d;
+      --muted: #52635b;
+      --accent: #1b7a4b;
+      --accent-hover: #145d39;
+      --accent-soft: rgba(27, 122, 75, 0.12);
+      --secondary: #edf3ef;
+      --secondary-hover: #e1eae4;
+      --border: #d9e3dd;
+      --shadow: 0 8px 24px rgba(20, 40, 30, 0.06);
+      --fresh-bg: #e4f5ec;
+      --fresh-text: #125e37;
+      --rotten-bg: #fde8e8;
+      --rotten-text: #991b1b;
+      --warn-bg: #fff4dc;
+      --warn-text: #854d00;
+      --offline-bg: #fee2e2;
+      --offline-text: #991b1b;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #0f1613;
+      --card: #17211d;
+      --card-soft: #1d2924;
+      --text: #edf4f0;
+      --muted: #9eb0a7;
+      --accent: #2ea066;
+      --accent-hover: #248554;
+      --accent-soft: rgba(46, 160, 102, 0.18);
+      --secondary: #22302a;
+      --secondary-hover: #2b3c35;
+      --border: #2b3c34;
+      --shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+      --fresh-bg: rgba(46, 160, 102, 0.2);
+      --fresh-text: #6ee7a8;
+      --rotten-bg: rgba(239, 68, 68, 0.2);
+      --rotten-text: #fca5a5;
+      --warn-bg: rgba(245, 158, 11, 0.2);
+      --warn-text: #fcd34d;
+      --offline-bg: rgba(239, 68, 68, 0.22);
+      --offline-text: #fca5a5;
+    }
+
+    * { box-sizing: border-box; }
+
+    html {
+      font-size: var(--font-base);
+    }
+
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.7;
+      font-size: 1rem;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    .container {
+      max-width: 1140px;
+      margin: 26px auto;
+      padding: 0 18px;
+      transition: margin 0.25s ease, max-width 0.25s ease;
+    }
+
+    @media (min-width: 960px) {
+      .container.pos-center {
+        margin-left: auto;
+        margin-right: auto;
+      }
+      .container.pos-left {
+        margin-left: 28px;
+        margin-right: auto;
+        max-width: 980px;
+      }
+      .container.pos-right {
+        margin-left: auto;
+        margin-right: 28px;
+        max-width: 980px;
+      }
+    }
+.header {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 22px 26px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+
+    .header h1 {
+      margin: 0 0 6px 0;
+      font-size: 1.65rem;
+      line-height: 1.35;
+    }
+
+    .header p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 1.02rem;
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 13px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      background: var(--fresh-bg);
+      color: var(--fresh-text);
+      border: 1px solid transparent;
+    }
+
+    .status-pill.offline {
+      background: var(--offline-bg);
+      color: var(--offline-text);
+    }
+
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .toolbar {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px 18px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .toolbar-group {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .toolbar-label {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin-inline-end: 4px;
+    }
+
+    .chip-btn {
+      background: var(--secondary);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 7px 13px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.92rem;
+      transition: all 0.18s ease;
+    }
+
+    .chip-btn:hover {
+      background: var(--secondary-hover);
+    }
+
+    .chip-btn.active {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+    }
+
+    .lang-btn {
+      background: var(--secondary);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 9px 16px;
+      border-radius: 11px;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 0.95rem;
+      transition: background-color 0.2s ease;
+    }
+
+    .lang-btn:hover {
+      background: var(--secondary-hover);
+    }
+
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .tab-btn {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 11px 18px;
+      border-radius: 13px;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 0.98rem;
+      box-shadow: var(--shadow);
+      transition: all 0.2s ease;
+    }
+
+    .tab-btn:hover {
+      transform: translateY(-1px);
+      border-color: var(--accent);
+    }
+
+    .tab-btn.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 24px;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .card h2 {
+      margin-top: 0;
+      font-size: 1.35rem;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    label {
+      display: block;
+      font-weight: 700;
+      margin-bottom: 7px;
+      font-size: 0.98rem;
+    }
+
+    input[type="file"],
+    input[type="number"] {
+      width: 100%;
+      padding: 10px 13px;
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      background: var(--card-soft);
+      color: var(--text);
+      font-size: 1rem;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      padding: 11px 22px;
+      border-radius: 11px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background-color 0.2s ease, transform 0.15s ease;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+      transform: translateY(-1px);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      background: var(--secondary);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 10px 16px;
+      border-radius: 11px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background-color 0.2s ease;
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--secondary-hover);
+    }
+
+    .btn-secondary:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .alert-box {
+      padding: 14px 18px;
+      border-radius: 13px;
+      margin-bottom: 16px;
+      font-weight: 600;
+      font-size: 0.98rem;
+    }
+
+    .alert-danger {
+      background: var(--rotten-bg);
+      color: var(--rotten-text);
+      border: 1px solid rgba(220, 38, 38, 0.28);
+    }
+
+    .alert-warn {
+      background: var(--warn-bg);
+      color: var(--warn-text);
+      border: 1px solid rgba(217, 119, 6, 0.28);
+    }
+
+    .alert-ok {
+      background: var(--fresh-bg);
+      color: var(--fresh-text);
+      border: 1px solid rgba(22, 163, 74, 0.28);
+    }
+
+    .result-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+      gap: 22px;
+      align-items: start;
+    }
+
+    .preview-img,
+    video.camera-view {
+      width: 100%;
+      max-height: 340px;
+      object-fit: cover;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: #000;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.96rem;
+      margin-bottom: 12px;
+    }
+
+    .badge.fresh {
+      background: var(--fresh-bg);
+      color: var(--fresh-text);
+    }
+
+    .badge.rotten {
+      background: var(--rotten-bg);
+      color: var(--rotten-text);
+    }
+
+    .metric {
+      font-size: 1.05rem;
+      margin-bottom: 10px;
+    }
+
+    .conf-bar-wrap {
+      width: 100%;
+      height: 10px;
+      background: var(--secondary);
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 6px 0 14px 0;
+    }
+
+    .conf-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+
+    .section-box {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+
+    .section-box h3 {
+      margin: 0 0 6px 0;
+      font-size: 1.06rem;
+    }
+
+    ul {
+      margin: 4px 0 0 0;
+      padding-inline-start: 22px;
+    }
+
+    li {
+      margin-bottom: 4px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .stat-box {
+      background: var(--card-soft);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      text-align: center;
+    }
+
+    .stat-num {
+      font-size: 1.55rem;
+      font-weight: 800;
+      color: var(--accent);
+    }
+
+    .stat-label {
+      color: var(--muted);
+      font-size: 0.94rem;
+      margin-top: 4px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 12px;
+      font-size: 0.98rem;
+    }
+
+    th,
+    td {
+      border: 1px solid var(--border);
+      padding: 11px 12px;
+      text-align: start;
+    }
+
+    th {
+      background: var(--card-soft);
+      font-weight: 700;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    @media print {
+      .toolbar,
+      .tabs,
+      .header-actions,
+      .btn-row,
+      #uploadTab,
+      #cameraTab,
+      #compareTab {
+        display: none !important;
+      }
+      body {
+        background: #fff !important;
+        color: #000 !important;
+      }
+      .card,
+      .header {
+        box-shadow: none !important;
+        border: 1px solid #ccc !important;
+      }
+      #assistantTab,
+      #historyTab {
+        display: block !important;
+      }
+    }
+  </style>
+</head>
+ <body>
+  <div id="mainContainer" class="container pos-center">
+    <div class="header">
+      <div>
+        <h1 id="title">🥗 مساعد تقييم جودة الفواكه والخضروات</h1>
+        <p id="subtitle">واجهة ويب متكاملة متصلة بخدمة FastAPI لفحص الطزاجة والتوصيات</p>
+      </div>
+      <div class="header-actions">
+        <div id="serverStatus" class="status-pill" title="حالة الاتصال بخدمة FastAPI">
+          <span class="status-dot"></span>
+          <span id="serverStatusText">السيرفر متصل</span>
+        </div>
+        <button class="lang-btn" id="langToggle" type="button">English</button>
+      </div>
+    </div>
+
+    <!-- شريط التحكم السريع في المظهر وموضع الشاشة -->
+    <div class="toolbar">
+      <div class="toolbar-group">
+        <span class="toolbar-label" id="positionLabel">موضع الشاشة:</span>
+        <button class="chip-btn" type="button" data-pos="right" id="posRightBtn">يمين</button>
+        <button class="chip-btn active" type="button" data-pos="center" id="posCenterBtn">وسط</button>
+        <button class="chip-btn" type="button" data-pos="left" id="posLeftBtn">شمال</button>
+      </div>
+
+      <div class="toolbar-group">
+        <span class="toolbar-label" id="themeLabel">الوضع:</span>
+        <button class="chip-btn active" type="button" id="themeLightBtn">☀️ نهاري</button>
+        <button class="chip-btn" type="button" id="themeDarkBtn">🌙 ليلي</button>
+      </div>
+    </div>
+
+    <div id="contaminationAlert" class="alert-box alert-danger hidden"></div>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="uploadTab" id="tabUploadBtn">📤 فحص صورة</button>
+      <button class="tab-btn" data-tab="cameraTab" id="tabCameraBtn">📷 الكاميرا المباشرة</button>
+      <button class="tab-btn" data-tab="compareTab" id="tabCompareBtn">⚖️ مقارنة صورتين</button>
+      <button class="tab-btn" data-tab="assistantTab" id="tabAssistantBtn">🛒 مساعد التسوق الذكي</button>
+      <button class="tab-btn" data-tab="historyTab" id="tabHistoryBtn">📜 سجل الجلسة (<span id="historyCount">0</span>)</button>
+    </div>
+  <section id="uploadTab" class="card tab-panel">
+      <div class="controls">
+        <div>
+          <label id="fileLabel" for="imageInput">اختاري صورة فاكهة أو خضار</label>
+          <input type="file" id="imageInput" accept="image/*" />
+        </div>
+        <div>
+          <label id="confLabel" for="minConfInput">حد الثقة الأدنى (%)</label>
+          <input type="number" id="minConfInput" value="65" min="0" max="100" step="5" />
+        </div>
+        <div>
+          <label id="topKLabel" for="topKInput">عدد التوقعات (Top K)</label>
+          <input type="number" id="topKInput" value="3" min="1" max="10" step="1" />
+        </div>
+      </div>
+
+      <button class="btn-primary" id="predictBtn" type="button">فحص الصورة</button>
+      <div id="uploadError" class="alert-box alert-danger hidden" style="margin-top:14px;"></div>
+
+      <div id="resultCard" class="hidden" style="margin-top:22px;">
+        <div class="result-grid">
+          <div>
+            <img id="previewImg" class="preview-img" alt="Preview" />
+          </div>
+          <div>
+            <div id="statusBadge" class="badge"></div>
+            <div id="warnBox" class="alert-box alert-warn hidden"></div>
+            <div class="metric"><strong>الصنف:</strong> <span id="itemName"></span></div>
+            <div class="metric"><strong>نسبة الثقة:</strong> <span id="confValue"></span>%</div>
+            <div class="conf-bar-wrap">
+              <div id="confBarFill" class="conf-bar-fill"></div>
+            </div>
+
+            <div class="section-box">
+              <h3>مدة الصلاحية</h3>
+              <p id="shelfText"></p>
+            </div>
+
+            <div class="section-box">
+              <h3>التوصية</h3>
+              <p id="recText"></p>
+            </div>
+
+            <div class="section-box">
+              <h3>استخدامات بديلة</h3>
+              <ul id="altList"></ul>
+            </div>
+
+            <div class="section-box">
+              <h3>إرشادات التسميد</h3>
+              <p id="compostText"></p>
+            </div>
+
+            <div class="section-box">
+              <h3>أعلى التوقعات</h3>
+              <ul id="top3List"></ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="cameraTab" class="card tab-panel hidden">
+      <h2>📷 الكاميرا المباشرة</h2>
+      <p style="color:var(--muted);">شغّلي الكاميرا والتقطي لقطة مباشرة لفحص الصنف وحفظه تلقائياً في سجل الجلسة (يمكن إيقافها بالضغط على Esc).</p>
+
+      <div class="btn-row" style="margin-bottom:14px;">
+        <button class="btn-primary" id="startCamBtn" type="button">تشغيل الكاميرا</button>
+        <button class="btn-secondary" id="stopCamBtn" type="button" disabled>إيقاف الكاميرا</button>
+        <button class="btn-primary" id="captureBtn" type="button" disabled>التقاط وفحص الآن</button>
+      </div>
+
+      <div id="cameraError" class="alert-box alert-danger hidden"></div>
+
+      <div class="result-grid">
+        <div>
+          <video id="cameraVideo" class="camera-view" autoplay playsinline></video>
+          <canvas id="cameraCanvas" class="hidden"></canvas>
+        </div>
+        <div id="cameraResultBox">
+          <p style="color:var(--muted);">ستظهر نتيجة الفحص المباشر هنا بعد الالتقاط.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="compareTab" class="card tab-panel hidden">
+      <h2>⚖️ مقارنة صورتين</h2>
+      <div class="controls">
+        <div>
+          <label for="compareFileA">الصورة الأولى (A)</label>
+          <input type="file" id="compareFileA" accept="image/*" />
+        </div>
+        <div>
+          <label for="compareFileB">الصورة الثانية (B)</label>
+          <input type="file" id="compareFileB" accept="image/*" />
+        </div>
+      </div>
+      <button class="btn-primary" id="compareBtn" type="button">مقارنة الصورتين</button>
+      <div id="compareError" class="alert-box alert-danger hidden" style="margin-top:14px;"></div>
+      <div id="compareWarning" class="alert-box alert-warn hidden" style="margin-top:14px;"></div>
+
+      <div id="compareGrid" class="result-grid hidden" style="margin-top:20px;">
+        <div id="compareCardA" class="stat-box" style="text-align:start;"></div>
+        <div id="compareCardB" class="stat-box" style="text-align:start;"></div>
+      </div>
+    </section>
+ <section id="assistantTab" class="card tab-panel hidden">
+      <h2>🛒 مساعد التسوق الذكي</h2>
+      <div id="assistantSummaryAlert" class="alert-box alert-ok"></div>
+
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-num" id="statTotal">0</div>
+          <div class="stat-label">إجمالي العناصر المفحوصة</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-num" id="statFresh">0</div>
+          <div class="stat-label">عناصر طازجة (Fresh)</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-num" id="statRotten">0</div>
+          <div class="stat-label">عناصر تالفة (Rotten)</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-num" id="statRatio">0%</div>
+          <div class="stat-label">نسبة الطزاجة</div>
+        </div>
+      </div>
+
+      <div class="result-grid">
+        <div class="section-box" style="border-top:none; margin-top:0; padding-top:0;">
+          <h3>✅ أصناف طازجة ينصح بالاعتماد عليها</h3>
+          <ul id="freshBasketList"></ul>
+        </div>
+        <div class="section-box" style="border-top:none; margin-top:0; padding-top:0;">
+          <h3>⚠️ أصناف مستبعدة / تحتاج حذر</h3>
+          <ul id="rottenBasketList"></ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="historyTab" class="card tab-panel hidden">
+      <div class="btn-row" style="justify-content:space-between; margin-bottom:12px;">
+        <h2 style="margin:0;">📜 سجل الفحص خلال الجلسة</h2>
+        <div class="btn-row">
+          <button class="btn-secondary" id="printReportBtn" type="button">🖨️ طباعة / تقرير</button>
+          <button class="btn-secondary" id="exportCsvBtn" type="button">تحميل CSV</button>
+          <button class="btn-secondary" id="exportJsonBtn" type="button">تحميل JSON</button>
+          <button class="btn-secondary" id="clearHistoryBtn" type="button">مسح السجل</button>
+        </div>
+      </div>
+
+      <div class="btn-row" style="margin-bottom:12px;">
+        <span class="toolbar-label">تصفية السجل:</span>
+        <button class="chip-btn active" type="button" data-filter="all" id="filterAllBtn">الكل</button>
+        <button class="chip-btn" type="button" data-filter="fresh" id="filterFreshBtn">طازج (Fresh)</button>
+        <button class="chip-btn" type="button" data-filter="rotten" id="filterRottenBtn">تالف (Rotten)</button>
+      </div>
+
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>الوقت</th>
+              <th>المصدر / الملف</th>
+              <th>الصنف</th>
+              <th>الحالة</th>
+              <th>الثقة</th>
+              <th>مدة الصلاحية</th>
+            </tr>
+          </thead>
+          <tbody id="historyTableBody">
+            <tr><td colspan="6" style="text-align:center; color:var(--muted);">لا توجد عناصر مسجلة في الجلسة بعد.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const API_BASE = window.location.origin;
+    const STORAGE_KEY = "food_quality_session_history_v1";
+    const PREFS_KEY = "food_quality_ui_prefs_v1";
+
+    const sessionHistory = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    const uiPrefs = Object.assign(
+      { position: "center", theme: "light" },
+      JSON.parse(localStorage.getItem(PREFS_KEY) || "{}")
+    );
+
+    let cameraStream = null;
+    let currentLang = "ar";
+    let currentHistoryFilter = "all";
+
+    function saveHistoryToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(sessionHistory));
+      } catch (e) {
+        console.warn("Storage quota reached or unavailable:", e);
+      }
+    }
+
+    function savePrefsToStorage() {
+      try {
+        localStorage.setItem(PREFS_KEY, JSON.stringify(uiPrefs));
+      } catch (e) {
+        console.warn("Prefs storage failed:", e);
+      }
+    }
+
+    function applyPosition(pos) {
+      const validPos = ["left", "center", "right"].includes(pos) ? pos : "center";
+      uiPrefs.position = validPos;
+      const container = document.getElementById("mainContainer");
+      container.classList.remove("pos-left", "pos-center", "pos-right");
+      container.classList.add(`pos-${validPos}`);
+
+      document.querySelectorAll("[data-pos]").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.pos === validPos);
+      });
+      savePrefsToStorage();
+    }
+
+    function applyTheme(theme) {
+      const validTheme = theme === "dark" ? "dark" : "light";
+      uiPrefs.theme = validTheme;
+      document.documentElement.setAttribute("data-theme", validTheme);
+      document.getElementById("themeLightBtn").classList.toggle("active", validTheme === "light");
+      document.getElementById("themeDarkBtn").classList.toggle("active", validTheme === "dark");
+      savePrefsToStorage();
+    }
+
+    document.querySelectorAll("[data-pos]").forEach((btn) => {
+      btn.addEventListener("click", () => applyPosition(btn.dataset.pos));
+    });
+
+    document.getElementById("themeLightBtn").addEventListener("click", () => applyTheme("light"));
+    document.getElementById("themeDarkBtn").addEventListener("click", () => applyTheme("dark"));
+
+    async function checkServerHealth() {
+      const pill = document.getElementById("serverStatus");
+      const text = document.getElementById("serverStatusText");
+      try {
+        const res = await fetch(`${API_BASE}/docs`, { method: "HEAD" });
+        if (res.ok || res.status === 405) {
+          pill.classList.remove("offline");
+          text.textContent = currentLang === "ar" ? "السيرفر متصل" : "Server Online";
+          return;
+        }
+        throw new Error("Offline");
+      } catch (_) {
+        pill.classList.add("offline");
+        text.textContent = currentLang === "ar" ? "السيرفر غير متصل" : "Server Offline";
+      }
+    }
+
+    const UI_TEXT = {
+      ar: {
+        dir: "rtl",
+        langAttr: "ar",
+        toggle: "English",
+        title: "🥗 مساعد تقييم جودة الفواكه والخضروات",
+        subtitle: "واجهة ويب متكاملة متصلة بخدمة FastAPI لفحص الطزاجة والتوصيات"
+      },
+      en: {
+        dir: "ltr",
+        langAttr: "en",
+        toggle: "العربية",
+        title: "🥗 Food Quality Grading Assistant",
+        subtitle: "Integrated web interface connected to FastAPI for freshness grading & guidance"
+      }
+    };
+
+    document.getElementById("langToggle").addEventListener("click", () => {
+      currentLang = currentLang === "ar" ? "en" : "ar";
+      const t = UI_TEXT[currentLang];
+      document.documentElement.lang = t.langAttr;
+      document.documentElement.dir = t.dir;
+      document.getElementById("langToggle").textContent = t.toggle;
+      document.getElementById("title").textContent = t.title;
+      document.getElementById("subtitle").textContent = t.subtitle;
+      checkServerHealth();
+    });
+
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".tab-panel").forEach((p) => p.classList.add("hidden"));
+        btn.classList.add("active");
+        document.getElementById(btn.dataset.tab).classList.remove("hidden");
+        if (btn.dataset.tab === "assistantTab") renderAssistant();
+        if (btn.dataset.tab === "historyTab") renderHistory();
+      });
+    });
+
+    async function callPredictAPI(fileOrBlob, filename = "image.jpg") {
+      const minConf = document.getElementById("minConfInput").value || 65;
+      const topK = document.getElementById("topKInput").value || 3;
+      const formData = new FormData();
+      formData.append("file", fileOrBlob, filename);
+
+      const url = `${API_BASE}/predict?top_k=${encodeURIComponent(topK)}&min_confidence=${encodeURIComponent(minConf)}`;
+      const res = await fetch(url, { method: "POST", body: formData });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.detail || "Prediction request failed.");
+      }
+      return data;
+    }
+
+    function updateGlobalAlerts() {
+      const rottenItems = sessionHistory.filter((item) => !item.is_fresh);
+      const alertBox = document.getElementById("contaminationAlert");
+      if (rottenItems.length > 0 && sessionHistory.length >= 2) {
+        const names = rottenItems.map((r) => r.item_name).join("، ");
+        alertBox.textContent = `⚠️ تنبيه تلف متبادل (Cross-Contamination Alert): تم رصد عناصر تالفة (${names}) ضمن فحوصات الجلسة. يُنصح بفصلها فوراً عن المنتجات الطازجة لتجنب انتقال التلف أو غاز الإيثيلين.`;
+        alertBox.classList.remove("hidden");
+      } else if (rottenItems.length > 0) {
+        const names = rottenItems.map((r) => r.item_name).join("، ");
+        alertBox.textContent = `⚠️ تنبيه جودة: تم رصد منتج تالف (${names}). يُنصح باستبعاده أو عزله بعيداً عن المنتجات السليمة.`;
+        alertBox.classList.remove("hidden");
+      } else {
+        alertBox.classList.add("hidden");
+      }
+    }
+
+    function recordResult(sourceName, data) {
+      sessionHistory.unshift({
+        timestamp: new Date().toLocaleTimeString(),
+        source: sourceName,
+        item_name: data.item_name || "-",
+        raw_label: data.raw_label || "-",
+        is_fresh: Boolean(data.is_fresh),
+        status: data.status || (data.is_fresh ? "Fresh" : "Rotten"),
+        confidence_pct: data.confidence_pct ?? 0,
+        shelf_life: data.shelf_life || "-",
+        recommendation: data.recommendation || "-"
+      });
+      document.getElementById("historyCount").textContent = sessionHistory.length;
+      updateGlobalAlerts();
+      renderAssistant();
+      renderHistory();
+      saveHistoryToStorage();
+    }
+ const imageInput = document.getElementById("imageInput");
+    const previewImg = document.getElementById("previewImg");
+    const predictBtn = document.getElementById("predictBtn");
+    const uploadError = document.getElementById("uploadError");
+
+    imageInput.addEventListener("change", () => {
+      const file = imageInput.files[0];
+      if (file) previewImg.src = URL.createObjectURL(file);
+    });
+
+    predictBtn.addEventListener("click", async () => {
+      uploadError.classList.add("hidden");
+      const file = imageInput.files[0];
+      if (!file) {
+        uploadError.textContent = "من فضلك اختاري صورة أولاً.";
+        uploadError.classList.remove("hidden");
+        return;
+      }
+
+      predictBtn.disabled = true;
+      predictBtn.textContent = "جاري الفحص...";
+      try {
+        const data = await callPredictAPI(file, file.name);
+        const isFresh = Boolean(data.is_fresh);
+        const badge = document.getElementById("statusBadge");
+        badge.textContent = data.status || (isFresh ? "طازج (Fresh)" : "تالف (Rotten)");
+        badge.className = `badge ${isFresh ? "fresh" : "rotten"}`;
+
+        const warnBox = document.getElementById("warnBox");
+        const notes = [data.warning, data.out_of_scope_alert, data.lighting_note].filter(Boolean);
+        if (notes.length > 0) {
+          warnBox.textContent = notes.join(" | ");
+          warnBox.classList.remove("hidden");
+        } else {
+          warnBox.classList.add("hidden");
+        }
+
+        const conf = Number(data.confidence_pct ?? 0);
+        document.getElementById("itemName").textContent = `${data.item_name || "-"} (${data.raw_label || ""})`;
+        document.getElementById("confValue").textContent = data.confidence_pct ?? "-";
+        document.getElementById("confBarFill").style.width = `${Math.max(0, Math.min(100, conf))}%`;
+        document.getElementById("shelfText").textContent = data.shelf_life || "-";
+        document.getElementById("recText").textContent = data.recommendation || "-";
+        document.getElementById("compostText").textContent = data.compost_guidance || "-";
+
+        const altList = document.getElementById("altList");
+        altList.innerHTML = "";
+        (data.alternative_uses || []).forEach((u) => {
+          const li = document.createElement("li");
+          li.textContent = u;
+          altList.appendChild(li);
+        });
+
+        const top3List = document.getElementById("top3List");
+        top3List.innerHTML = "";
+        (data.top_predictions || []).forEach((p) => {
+          const li = document.createElement("li");
+          li.textContent = `${p.label} — ${p.confidence_pct}%`;
+          top3List.appendChild(li);
+        });
+
+        document.getElementById("resultCard").classList.remove("hidden");
+        recordResult(file.name, data);
+      } catch (err) {
+        uploadError.textContent = err.message;
+        uploadError.classList.remove("hidden");
+      } finally {
+        predictBtn.disabled = false;
+        predictBtn.textContent = "فحص الصورة";
+      }
+    });
+
+    const startCamBtn = document.getElementById("startCamBtn");
+    const stopCamBtn = document.getElementById("stopCamBtn");
+    const captureBtn = document.getElementById("captureBtn");
+    const cameraVideo = document.getElementById("cameraVideo");
+    const cameraCanvas = document.getElementById("cameraCanvas");
+    const cameraError = document.getElementById("cameraError");
+
+    startCamBtn.addEventListener("click", async () => {
+      cameraError.classList.add("hidden");
+      try {
+        cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
+        cameraVideo.srcObject = cameraStream;
+        startCamBtn.disabled = true;
+        stopCamBtn.disabled = false;
+        captureBtn.disabled = false;
+      } catch (err) {
+        cameraError.textContent = "تعذر تشغيل الكاميرا. تأكدي من السماح بالوصول للكاميرا في المتصفح.";
+        cameraError.classList.remove("hidden");
+      }
+    });
+
+    function stopCamera() {
+      if (cameraStream) {
+        cameraStream.getTracks().forEach((track) => track.stop());
+        cameraStream = null;
+      }
+      cameraVideo.srcObject = null;
+      startCamBtn.disabled = false;
+      stopCamBtn.disabled = true;
+      captureBtn.disabled = true;
+    }
+
+    stopCamBtn.addEventListener("click", stopCamera);
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && cameraStream) {
+        stopCamera();
+      }
+    });
+
+    captureBtn.addEventListener("click", async () => {
+      if (!cameraStream) return;
+      cameraCanvas.width = cameraVideo.videoWidth || 640;
+      cameraCanvas.height = cameraVideo.videoHeight || 480;
+      const ctx = cameraCanvas.getContext("2d");
+      ctx.drawImage(cameraVideo, 0, 0, cameraCanvas.width, cameraCanvas.height);
+
+      captureBtn.disabled = true;
+      captureBtn.textContent = "جاري الفحص...";
+      cameraCanvas.toBlob(async (blob) => {
+        try {
+          const data = await callPredictAPI(blob, "camera_capture.jpg");
+          const isFresh = Boolean(data.is_fresh);
+          document.getElementById("cameraResultBox").innerHTML = `
+            <span class="badge ${isFresh ? "fresh" : "rotten"}">${data.status || ""}</span>
+            <div class="metric"><strong>الصنف:</strong> ${data.item_name} (${data.raw_label})</div>
+            <div class="metric"><strong>نسبة الثقة:</strong> ${data.confidence_pct}%</div>
+            <div class="metric"><strong>مدة الصلاحية:</strong> ${data.shelf_life}</div>
+            <p><strong>التوصية:</strong> ${data.recommendation}</p>
+          `;
+          recordResult("Live Camera", data);
+        } catch (err) {
+          cameraError.textContent = err.message;
+          cameraError.classList.remove("hidden");
+        } finally {
+          captureBtn.disabled = false;
+          captureBtn.textContent = "التقاط وفحص الآن";
+        }
+      }, "image/jpeg", 0.92);
+    });
+
+    document.getElementById("compareBtn").addEventListener("click", async () => {
+      const fileA = document.getElementById("compareFileA").files[0];
+      const fileB = document.getElementById("compareFileB").files[0];
+      const compareError = document.getElementById("compareError");
+      const compareWarning = document.getElementById("compareWarning");
+      compareError.classList.add("hidden");
+      compareWarning.classList.add("hidden");
+
+      if (!fileA || !fileB) {
+        compareError.textContent = "من فضلك اختاري الصورتين A و B للمقارنة.";
+        compareError.classList.remove("hidden");
+        return;
+      }
+
+      const btn = document.getElementById("compareBtn");
+      btn.disabled = true;
+      btn.textContent = "جاري المقارنة...";
+
+      try {
+        const [dataA, dataB] = await Promise.all([
+          callPredictAPI(fileA, fileA.name),
+          callPredictAPI(fileB, fileB.name)
+        ]);
+
+        const renderCompareCard = (targetId, label, file, d) => {
+          const isFresh = Boolean(d.is_fresh);
+          document.getElementById(targetId).innerHTML = `
+            <h3>${label} (${file.name})</h3>
+            <img src="${URL.createObjectURL(file)}" class="preview-img" style="max-height:200px; margin-bottom:10px;" />
+            <div><span class="badge ${isFresh ? "fresh" : "rotten"}">${d.status}</span></div>
+            <div><strong>الصنف:</strong> ${d.item_name} (${d.raw_label})</div>
+            <div><strong>الثقة:</strong> ${d.confidence_pct}%</div>
+            <div><strong>الصلاحية:</strong> ${d.shelf_life}</div>
+          `;
+        };
+
+        renderCompareCard("compareCardA", "الصورة A", fileA, dataA);
+        renderCompareCard("compareCardB", "الصورة B", fileB, dataB);
+        document.getElementById("compareGrid").classList.remove("hidden");
+
+        if (!dataA.is_fresh || !dataB.is_fresh) {
+          compareWarning.textContent = "⚠️ إحدى الصورتين أو كلتاهما مصنفة كـ تالف (Rotten) — لا تضعيها بجوار المنتجات الطازجة.";
+          compareWarning.classList.remove("hidden");
+        }
+
+        recordResult(`Compare A: ${fileA.name}`, dataA);
+        recordResult(`Compare B: ${fileB.name}`, dataB);
+      } catch (err) {
+        compareError.textContent = err.message;
+        compareError.classList.remove("hidden");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "مقارنة الصورتين";
+      }
+    });
+
+    function renderAssistant() {
+      const total = sessionHistory.length;
+      const freshItems = sessionHistory.filter((i) => i.is_fresh);
+      const rottenItems = sessionHistory.filter((i) => !i.is_fresh);
+      const ratio = total > 0 ? Math.round((freshItems.length / total) * 100) : 0;
+
+      document.getElementById("statTotal").textContent = total;
+      document.getElementById("statFresh").textContent = freshItems.length;
+      document.getElementById("statRotten").textContent = rottenItems.length;
+      document.getElementById("statRatio").textContent = `${ratio}%`;
+
+      const alertEl = document.getElementById("assistantSummaryAlert");
+      if (total === 0) {
+        alertEl.className = "alert-box alert-warn";
+        alertEl.textContent = "ابدئي بفحص بعض المنتجات أولاً ليقوم مساعد التسوق الذكي بتقييم جودة السلة وتقديم التوصيات.";
+      } else if (rottenItems.length === 0) {
+        alertEl.className = "alert-box alert-ok";
+        alertEl.textContent = `ممتاز! جميع العناصر المفحوصة (${total}) طازجة بنسبة ${ratio}% وجاهزة للتخزين أو الاستخدام.`;
+      } else {
+        alertEl.className = "alert-box alert-danger";
+        alertEl.textContent = `تنبيه للتسوق/التخزين: تم رصد ${rottenItems.length} عنصر تالف من أصل ${total}. استبعدي التالف واحفظي الطازج منفصلاً.`;
+      }
+
+      const freshUl = document.getElementById("freshBasketList");
+      freshUl.innerHTML = freshItems.length
+        ? freshItems.map((i) => `<li><strong>${i.item_name}</strong> (${i.confidence_pct}%) — ${i.shelf_life}</li>`).join("")
+        : "<li>لا توجد عناصر طازجة مسجلة بعد.</li>";
+
+      const rottenUl = document.getElementById("rottenBasketList");
+      rottenUl.innerHTML = rottenItems.length
+        ? rottenItems.map((i) => `<li><strong>${i.item_name}</strong> (${i.confidence_pct}%) — ${i.recommendation}</li>`).join("")
+        : "<li>لا توجد عناصر تالفة مسجلة.</li>";
+    }
+
+    function renderHistory() {
+      const tbody = document.getElementById("historyTableBody");
+      const filtered = sessionHistory.filter((item) => {
+        if (currentHistoryFilter === "fresh") return item.is_fresh;
+        if (currentHistoryFilter === "rotten") return !item.is_fresh;
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--muted);">لا توجد عناصر مطابقة للعرض حالياً.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map((item) => `
+        <tr>
+          <td>${item.timestamp}</td>
+          <td>${item.source}</td>
+          <td>${item.item_name} (${item.raw_label})</td>
+          <td><span class="badge ${item.is_fresh ? "fresh" : "rotten"}">${item.status}</span></td>
+          <td>${item.confidence_pct}%</td>
+          <td>${item.shelf_life}</td>
+        </tr>
+      `).join("");
+    }
+
+    document.querySelectorAll("[data-filter]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        currentHistoryFilter = btn.dataset.filter;
+        document.querySelectorAll("[data-filter]").forEach((b) => {
+          b.classList.toggle("active", b.dataset.filter === currentHistoryFilter);
+        });
+        renderHistory();
+      });
+    });
+
+    document.getElementById("printReportBtn").addEventListener("click", () => {
+      window.print();
+    });
+
+    function downloadFile(content, filename, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    document.getElementById("exportCsvBtn").addEventListener("click", () => {
+      const headers = ["timestamp", "source", "item_name", "raw_label", "is_fresh", "confidence_pct", "shelf_life"];
+      const rows = sessionHistory.map((r) =>
+        headers.map((h) => `"${String(r[h] ?? "").replace(/"/g, '""')}"`).join(",")
+      );
+      downloadFile("\uFEFF" + [headers.join(","), ...rows].join("\n"), "inspection_history.csv", "text/csv;charset=utf-8;");
+    });
+
+    document.getElementById("exportJsonBtn").addEventListener("click", () => {
+      downloadFile(JSON.stringify(sessionHistory, null, 2), "inspection_history.json", "application/json;charset=utf-8;");
+    });
+
+    document.getElementById("clearHistoryBtn").addEventListener("click", () => {
+      sessionHistory.length = 0;
+      document.getElementById("historyCount").textContent = "0";
+      updateGlobalAlerts();
+      renderAssistant();
+      renderHistory();
+      saveHistoryToStorage();
+    });
+
+    applyPosition(uiPrefs.position);
+    applyTheme(uiPrefs.theme);
+    document.getElementById("historyCount").textContent = sessionHistory.length;
+    updateGlobalAlerts();
+    renderAssistant();
+    renderHistory();
+    checkServerHealth();
+    setInterval(checkServerHealth, 15000);
+  </script>
+</body>
+</html>        
