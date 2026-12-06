@@ -1418,7 +1418,8 @@ document.getElementById("themeDarkBtn")?.addEventListener("click", () => applyTh
 
     document.getElementById("clearHistoryBtn")?.addEventListener("click", () => {
       sessionHistory.length = 0;
-      document.getElementById("historyCount").textContent = "0";
+      const clearHistoryCountEl = document.getElementById("historyCount");
+if (clearHistoryCountEl) clearHistoryCountEl.textContent = "0";
       updateGlobalAlerts();
       renderAssistant();
       renderHistory();
@@ -1428,7 +1429,8 @@ document.getElementById("themeDarkBtn")?.addEventListener("click", () => applyTh
     applyPosition(uiPrefs.position);
     applyTheme(uiPrefs.theme);
     applyLanguage(currentLang);
-    document.getElementById("historyCount").textContent = sessionHistory.length;
+    const historyCountEl = document.getElementById("historyCount");
+if (historyCountEl) historyCountEl.textContent = sessionHistory.length;
     checkServerHealth();
     setInterval(checkServerHealth, 15000);
   </script>
