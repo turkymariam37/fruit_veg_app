@@ -859,8 +859,8 @@
       const validPos = ["left", "center", "right"].includes(pos) ? pos : "center";
       uiPrefs.position = validPos;
       const container = document.getElementById("mainContainer");
-      container.classList.remove("pos-left", "pos-center", "pos-right");
-      container.classList.add(`pos-${validPos}`);
+      container?.classList.remove("pos-left", "pos-center", "pos-right");
+  container?.classList.add(`pos-${validPos}`);
 
       document.querySelectorAll("[data-pos]").forEach((btn) => {
         btn.classList.toggle("active", btn.dataset.pos === validPos);
@@ -872,8 +872,8 @@
       const validTheme = theme === "dark" ? "dark" : "light";
       uiPrefs.theme = validTheme;
       document.documentElement.setAttribute("data-theme", validTheme);
-      document.getElementById("themeLightBtn").classList.toggle("active", validTheme === "light");
-      document.getElementById("themeDarkBtn").classList.toggle("active", validTheme === "dark");
+      document.getElementById("themeLightBtn")?.classList.toggle("active", validTheme === "light");
+      document.getElementById("themeDarkBtn")?.classList.toggle("active", validTheme === "dark");
       savePrefsToStorage();
     }
 
