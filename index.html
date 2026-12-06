@@ -914,6 +914,7 @@ document.getElementById("themeDarkBtn")?.addEventListener("click", () => applyTh
       currentLang = lang === "en" ? "en" : "ar";
       uiPrefs.lang = currentLang;
       savePrefsToStorage();
+      try {
 
       const dict = t();
       document.documentElement.lang = dict.langAttr;
@@ -1012,6 +1013,7 @@ document.getElementById("themeDarkBtn")?.addEventListener("click", () => applyTh
       renderAssistant();
       renderHistory();
     }
+      } catch (e) {}
 
     document.getElementById("langToggle")?.addEventListener("click", () => {
       applyLanguage(currentLang === "ar" ? "en" : "ar");
