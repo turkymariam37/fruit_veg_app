@@ -878,11 +878,11 @@
     }
 
     document.querySelectorAll("[data-pos]").forEach((btn) => {
-      btn.addEventListener("click", () => applyPosition(btn.dataset.pos));
+      btn?.addEventListener("click", () => applyPosition(btn.dataset.pos));
     });
 
-   document.getElementById("themeLightBtn")?.addEventListener("click", () => applyTheme("light"));
-document.getElementById("themeDarkBtn")?.addEventListener("click", () => applyTheme("dark"));
+   document.getElementById("themeLightBtn")??.addEventListener("click", () => applyTheme("light"));
+document.getElementById("themeDarkBtn")??.addEventListener("click", () => applyTheme("dark"));
 
     let lastServerOnline = null;
 
@@ -1013,12 +1013,12 @@ document.getElementById("themeDarkBtn")?.addEventListener("click", () => applyTh
       renderHistory();
     }
 
-    document.getElementById("langToggle").addEventListener("click", () => {
+    document.getElementById("langToggle")?.addEventListener("click", () => {
       applyLanguage(currentLang === "ar" ? "en" : "ar");
     });
 
     document.querySelectorAll(".tab-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
+      btn?.addEventListener("click", () => {
         document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
         document.querySelectorAll(".tab-panel").forEach((p) => p.classList.add("hidden"));
         btn.classList.add("active");
@@ -1084,7 +1084,7 @@ document.getElementById("themeDarkBtn")?.addEventListener("click", () => applyTh
     const predictBtn = document.getElementById("predictBtn");
     const uploadError = document.getElementById("uploadError");
 
-    imageInput.addEventListener("change", () => {
+    imageInput?.addEventListener("change", () => {
       const file = imageInput.files[0];
       if (file) {
         lastUploadFile = file;
@@ -1139,7 +1139,7 @@ document.getElementById("themeDarkBtn")?.addEventListener("click", () => applyTh
       document.getElementById("resultCard").classList.remove("hidden");
     }
 
-    predictBtn.addEventListener("click", async () => {
+    predictBtn?.addEventListener("click", async () => {
       const dict = t();
       uploadError.classList.add("hidden");
       const file = imageInput.files[0];
@@ -1185,7 +1185,7 @@ document.getElementById("themeDarkBtn")?.addEventListener("click", () => applyTh
       `;
     }
 
-    startCamBtn.addEventListener("click", async () => {
+    startCamBtn?.addEventListener("click", async () => {
       cameraError.classList.add("hidden");
       try {
         cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
@@ -1210,15 +1210,15 @@ document.getElementById("themeDarkBtn")?.addEventListener("click", () => applyTh
       captureBtn.disabled = true;
     }
 
-    stopCamBtn.addEventListener("click", stopCamera);
+    stopCamBtn?.addEventListener("click", stopCamera);
 
-    document.addEventListener("keydown", (e) => {
+    document?.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && cameraStream) {
         stopCamera();
       }
     });
 
-    captureBtn.addEventListener("click", async () => {
+    captureBtn?.addEventListener("click", async () => {
       if (!cameraStream) return;
       const dict = t();
       cameraCanvas.width = cameraVideo.videoWidth || 640;
@@ -1273,7 +1273,7 @@ document.getElementById("themeDarkBtn")?.addEventListener("click", () => applyTh
       }
     }
 
-    document.getElementById("compareBtn").addEventListener("click", async () => {
+    document.getElementById("compareBtn")?.addEventListener("click", async () => {
       const dict = t();
       const fileA = document.getElementById("compareFileA").files[0];
       const fileB = document.getElementById("compareFileB").files[0];
@@ -1379,7 +1379,7 @@ document.getElementById("themeDarkBtn")?.addEventListener("click", () => applyTh
     }
 
     document.querySelectorAll("[data-filter]").forEach((btn) => {
-      btn.addEventListener("click", () => {
+      btn?.addEventListener("click", () => {
         currentHistoryFilter = btn.dataset.filter;
         document.querySelectorAll("[data-filter]").forEach((b) => {
           b.classList.toggle("active", b.dataset.filter === currentHistoryFilter);
@@ -1388,7 +1388,7 @@ document.getElementById("themeDarkBtn")?.addEventListener("click", () => applyTh
       });
     });
 
-    document.getElementById("printReportBtn").addEventListener("click", () => {
+    document.getElementById("printReportBtn")?.addEventListener("click", () => {
       window.print();
     });
 
@@ -1402,7 +1402,7 @@ document.getElementById("themeDarkBtn")?.addEventListener("click", () => applyTh
       URL.revokeObjectURL(url);
     }
 
-    document.getElementById("exportCsvBtn").addEventListener("click", () => {
+    document.getElementById("exportCsvBtn")?.addEventListener("click", () => {
       const headers = ["timestamp", "source", "item_name", "raw_label", "is_fresh", "confidence_pct", "shelf_life"];
       const rows = sessionHistory.map((r) =>
         headers.map((h) => `"${String(r[h] ?? "").replace(/"/g, '""')}"`).join(",")
@@ -1410,11 +1410,11 @@ document.getElementById("themeDarkBtn")?.addEventListener("click", () => applyTh
       downloadFile("\uFEFF" + [headers.join(","), ...rows].join("\n"), "inspection_history.csv", "text/csv;charset=utf-8;");
     });
 
-    document.getElementById("exportJsonBtn").addEventListener("click", () => {
+    document.getElementById("exportJsonBtn")?.addEventListener("click", () => {
       downloadFile(JSON.stringify(sessionHistory, null, 2), "inspection_history.json", "application/json;charset=utf-8;");
     });
 
-    document.getElementById("clearHistoryBtn").addEventListener("click", () => {
+    document.getElementById("clearHistoryBtn")?.addEventListener("click", () => {
       sessionHistory.length = 0;
       document.getElementById("historyCount").textContent = "0";
       updateGlobalAlerts();
