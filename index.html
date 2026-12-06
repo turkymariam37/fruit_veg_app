@@ -890,6 +890,7 @@ document.getElementById("themeDarkBtn")?.addEventListener("click", () => applyTh
       const pill = document.getElementById("serverStatus");
       const text = document.getElementById("serverStatusText");
       const dict = t();
+      try {
       pill.title = dict.serverStatusTitle;
       if (lastServerOnline === true) {
         pill.classList.remove("offline");
@@ -897,6 +898,7 @@ document.getElementById("themeDarkBtn")?.addEventListener("click", () => applyTh
       } else if (lastServerOnline === false) {
         pill.classList.add("offline");
         text.textContent = dict.serverOffline;
+        } catch (e) {}
       }
     }
 
