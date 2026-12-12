@@ -1,0 +1,1776 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>نظام تصنيف الفواكه والخضروات الذكي — FoodQC</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-2: #f1f5f9;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #ea580c;
+      --primary-hover: #c2410c;
+      --primary-soft: rgba(234, 88, 12, 0.1);
+      --fresh: #16a34a;
+      --fresh-soft: #f0fdf4;
+      --fresh-border: #bbf7d0;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --danger-border: #fecaca;
+      --warning-soft: #fef9c3;
+      --shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+      --radius: 14px;
+      --radius-sm: 9px;
+    }
+
+    body[data-theme="dark"] {
+      --bg: #0b1118;
+      --surface: #131c28;
+      --surface-2: #1c2838;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --border: #2c3b50;
+      --primary: #f97316;
+      --primary-hover: #ea580c;
+      --primary-soft: rgba(249, 115, 22, 0.16);
+      --fresh: #22c55e;
+      --fresh-soft: rgba(34, 197, 94, 0.14);
+      --fresh-border: rgba(34, 197, 94, 0.35);
+      --danger: #f87171;
+      --danger-soft: rgba(248, 113, 113, 0.15);
+      --danger-border: rgba(248, 113, 113, 0.35);
+      --warning-soft: rgba(234, 179, 8, 0.15);
+      --shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      line-height: 1.6;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .hidden { display: none !important; }
+    .no-margin { margin: 0; }
+ .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      box-shadow: var(--shadow);
+    }
+
+    .topbar-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 12px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .brand-box {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-mark {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: var(--primary);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 1.05rem;
+      flex-shrink: 0;
+    }
+
+    .app-title { font-size: 1.2rem; font-weight: 700; margin-bottom: 2px; }
+    .app-subtitle { font-size: 0.85rem; color: var(--muted); }
+
+    .header-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      border: 1px solid var(--border);
+    }
+
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; }
+    .status-online { background: var(--fresh-soft); color: var(--fresh); border-color: var(--fresh-border); }
+    .status-online .status-dot { background: var(--fresh); }
+    .status-offline { background: var(--danger-soft); color: var(--danger); border-color: var(--danger-border); }
+    .status-offline .status-dot { background: var(--danger); }
+
+    .app-shell {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 18px 16px 52px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .guidance-banner {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 16px;
+      border-radius: var(--radius);
+      background: var(--warning-soft);
+      border: 1px solid var(--border);
+      font-size: 0.92rem;
+      font-weight: 600;
+    }
+
+    .guidance-icon { font-size: 1.3rem; flex-shrink: 0; }
+
+    .toolbar-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+    }
+
+    .toolbar-group { display: flex; flex-direction: column; gap: 8px; }
+    .toolbar-label { font-size: 0.84rem; color: var(--muted); font-weight: 700; }
+
+    .segmented-group {
+      display: inline-flex;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 3px;
+      gap: 3px;
+      width: fit-content;
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--text);
+      padding: 6px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.84rem;
+      font-weight: 600;
+    }
+
+    .seg-btn.active { background: var(--primary); color: #ffffff; }
+
+    .confidence-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .confidence-val { color: var(--primary); font-size: 0.95rem; }
+    input[type="range"] { width: 100%; accent-color: var(--primary); cursor: pointer; }
+
+    .mode-nav {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 10px;
+    }
+
+    .mode-btn {
+      flex: 1 1 165px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .mode-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+  .main-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(320px, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    @media (max-width: 960px) {
+      .main-layout { grid-template-columns: 1fr; }
+    }
+
+    body[data-align="left"] .workspace-col,
+    body[data-align="left"] .panel,
+    body[data-align="left"] .result-card,
+    body[data-align="left"] .history-card { text-align: left; }
+
+    body[data-align="right"] .workspace-col,
+    body[data-align="right"] .panel,
+    body[data-align="right"] .result-card,
+    body[data-align="right"] .history-card { text-align: right; }
+
+    body[data-align="center"] .panel,
+    body[data-align="center"] .result-card { text-align: center; }
+
+    body[data-align="center"] .details-list,
+    body[data-align="center"] .top3-list,
+    body[data-align="center"] .shopping-box { text-align: start; }
+
+    .workspace-col, .history-col { display: flex; flex-direction: column; gap: 16px; }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .section-title { margin-bottom: 14px; font-size: 1.12rem; font-weight: 700; }
+
+    .dropzone {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 145px;
+      padding: 18px;
+      border: 2px dashed var(--border);
+      border-radius: var(--radius);
+      background: var(--surface-2);
+      cursor: pointer;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .dropzone:hover { border-color: var(--primary); background: var(--primary-soft); }
+    .compact-dropzone { min-height: 105px; padding: 14px; }
+    .dropzone-text { color: var(--muted); font-size: 0.92rem; }
+
+    .file-chip {
+      background: var(--primary-soft);
+      color: var(--primary);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+
+    .preview-box { margin-top: 14px; display: flex; justify-content: center; }
+    .preview-box img {
+      max-width: 100%;
+      max-height: 300px;
+      border-radius: var(--radius-sm);
+      object-fit: contain;
+      border: 1px solid var(--border);
+    }
+
+    .batch-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      margin-bottom: 12px;
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+
+    .count-stepper { display: inline-flex; align-items: center; gap: 8px; }
+    .step-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .multi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .thumb-card {
+      position: relative;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      aspect-ratio: 1 / 1;
+      background: var(--surface-2);
+    }
+
+    .thumb-card img { width: 100%; height: 100%; object-fit: cover; }
+
+    .thumb-del {
+      position: absolute;
+      top: 4px;
+      inset-inline-end: 4px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: none;
+      background: var(--danger);
+      color: #fff;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .video-box {
+      margin-top: 14px;
+      padding: 12px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .video-player {
+      width: 100%;
+      max-height: 240px;
+      border-radius: var(--radius-sm);
+      background: #000;
+    }
+
+    .rec-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--danger);
+    }
+
+    .action-row { display: flex; gap: 10px; margin-top: 14px; justify-content: center; }
+    .wrap-row { flex-wrap: wrap; }
+
+    .btn {
+      border: none;
+      border-radius: var(--radius-sm);
+      padding: 10px 16px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.15s ease, background 0.15s ease;
+    }
+
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-sm { padding: 6px 10px; font-size: 0.8rem; }
+    .btn-primary { background: var(--primary); color: #ffffff; }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+    .btn-success { background: var(--fresh); color: #ffffff; }
+    .btn-danger { background: var(--danger); color: #ffffff; }
+    .btn-secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+    .btn-outline { background: transparent; color: var(--text); border: 1px solid var(--border); }
+    .btn-danger-outline { background: transparent; color: var(--danger); border: 1px solid var(--danger); }
+
+    .camera-box {
+      min-height: 260px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      padding: 10px;
+    }
+
+    .camera-box video, .camera-box img {
+      max-width: 100%;
+      max-height: 340px;
+      border-radius: var(--radius-sm);
+    }
+
+    .camera-placeholder { color: var(--muted); font-size: 0.95rem; }
+
+    .compare-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+    }
+
+    .compare-slot {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .slot-title { font-size: 0.96rem; }
+    .mini-preview img { width: 100%; height: 150px; object-fit: cover; border-radius: 8px; }
+    .mini-result { font-size: 0.88rem; color: var(--text); min-height: 24px; }
+
+    .alert-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-weight: 700;
+    }
+
+    .alert-error {
+      background: var(--danger-soft);
+      color: var(--danger);
+      font-weight: 700;
+    }
+
+    .spinner {
+      width: 18px;
+      height: 18px;
+      border: 3px solid currentColor;
+      border-right-color: transparent;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .result-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .result-kicker { font-size: 0.82rem; color: var(--muted); font-weight: 700; }
+    .result-title { margin: 2px 0; font-size: 1.4rem; }
+    .result-sub { color: var(--muted); font-size: 0.92rem; }
+
+    .result-badges { display: flex; align-items: center; gap: 12px; }
+    .pill { padding: 6px 12px; border-radius: 999px; font-size: 0.84rem; font-weight: 700; }
+    .pill-fresh { background: var(--fresh-soft); color: var(--fresh); border: 1px solid var(--fresh-border); }
+    .pill-rotten { background: var(--danger-soft); color: var(--danger); border: 1px solid var(--danger-border); }
+
+    .score-circle {
+      width: 62px;
+      height: 62px;
+      border-radius: 50%;
+      background: conic-gradient(var(--fresh) 0% 85%, var(--border) 85% 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .score-inner {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.85rem;
+      font-weight: 800;
+    }
+
+    .confidence-box { text-align: center; }
+    .conf-label { display: block; font-size: 0.78rem; color: var(--muted); }
+    .conf-number { font-size: 1.2rem; color: var(--primary); }
+
+    .shopping-box {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--warning-soft);
+      border: 1px solid var(--border);
+    }
+
+    .shopping-title { font-weight: 700; margin-bottom: 4px; }
+    .shopping-text { font-size: 0.92rem; }
+
+    .sub-section { margin-top: 16px; }
+    .sub-heading { margin-bottom: 10px; font-size: 1rem; }
+
+    .top3-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+    .top3-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 12px;
+      font-size: 0.9rem;
+    }
+
+    .details-list { display: flex; flex-direction: column; gap: 8px; }
+    .detail-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-size: 0.9rem;
+    }
+
+    .detail-key { font-weight: 700; color: var(--muted); }
+    .detail-val { font-weight: 600; max-width: 72%; }
+    .detail-val ul { padding-inline-start: 18px; }
+
+    .history-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .empty-state { color: var(--muted); font-size: 0.9rem; text-align: center; padding: 20px 8px; }
+    .table-wrap { overflow-x: auto; }
+    .history-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    .history-table th, .history-table td {
+      padding: 8px 6px;
+      border-bottom: 1px solid var(--border);
+      text-align: start;
+    }
+    .history-table th { color: var(--muted); font-weight: 700; }
+  </style>
+</head>
+<body data-theme="light" data-align="center">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-box">
+        <div class="brand-mark">QC</div>
+        <div>
+          <h1 id="app-title" class="app-title"></h1>
+          <p id="app-subtitle" class="app-subtitle"></p>
+        </div>
+      </div>
+      <div class="header-controls">
+        <button id="lang-toggle-btn" type="button" class="btn btn-outline"></button>
+        <div id="server-status-badge" class="status-badge status-offline">
+          <span class="status-dot"></span>
+          <span id="server-status-text"></span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="app-shell">
+    <div class="guidance-banner" role="note">
+      <span class="guidance-icon">💡</span>
+      <span id="guidance-banner-text"></span>
+    </div>
+
+    <section class="card">
+      <div class="toolbar-grid">
+        <div class="toolbar-group">
+          <span id="label-theme" class="toolbar-label"></span>
+          <div class="segmented-group">
+            <button id="theme-light-btn" type="button" class="seg-btn active" data-theme-choice="light"></button>
+            <button id="theme-dark-btn" type="button" class="seg-btn" data-theme-choice="dark"></button>
+          </div>
+        </div>
+
+        <div class="toolbar-group">
+          <span id="label-align" class="toolbar-label"></span>
+          <div class="segmented-group">
+            <button type="button" class="seg-btn align-btn" data-align-choice="right" id="align-right-btn"></button>
+            <button type="button" class="seg-btn align-btn active" data-align-choice="center" id="align-center-btn"></button>
+            <button type="button" class="seg-btn align-btn" data-align-choice="left" id="align-left-btn"></button>
+          </div>
+        </div>
+
+        <div class="toolbar-group confidence-group">
+          <div class="confidence-header">
+            <span id="label-confidence" class="toolbar-label"></span>
+            <strong id="confidence-value" class="confidence-val">65%</strong>
+          </div>
+          <input id="confidence-slider" type="range" min="10" max="99" value="65" />
+        </div>
+      </div>
+    </section>
+
+    <nav class="card mode-nav" aria-label="Modes">
+      <button id="mode-upload-btn" type="button" class="mode-btn active" data-mode="upload"></button>
+      <button id="mode-batch-btn" type="button" class="mode-btn" data-mode="batch"></button>
+      <button id="mode-camera-btn" type="button" class="mode-btn" data-mode="camera"></button>
+      <button id="mode-compare-btn" type="button" class="mode-btn" data-mode="compare"></button>
+    </nav>
+  <main class="main-layout">
+      <section class="workspace-col">
+        <div id="panel-upload" class="card panel active">
+          <h2 id="upload-heading" class="section-title"></h2>
+          <label for="single-file-input" id="dropzone-single" class="dropzone">
+            <input id="single-file-input" type="file" accept="image/*" hidden />
+            <div id="dropzone-single-text" class="dropzone-text"></div>
+            <div id="single-file-name" class="file-chip hidden"></div>
+          </label>
+
+          <div id="single-preview-box" class="preview-box hidden">
+            <img id="single-preview-img" alt="Preview" />
+          </div>
+
+          <div class="action-row">
+            <button id="analyze-single-btn" type="button" class="btn btn-primary" disabled></button>
+            <button id="clear-single-btn" type="button" class="btn btn-secondary"></button>
+          </div>
+        </div>
+
+        <div id="panel-batch" class="card panel">
+          <h2 id="batch-heading" class="section-title"></h2>
+
+          <div class="batch-bar">
+            <span id="batch-count-label"></span>
+            <div class="count-stepper">
+              <button type="button" id="batch-minus-btn" class="step-btn">-</button>
+              <strong id="batch-target-count">3</strong>
+              <button type="button" id="batch-plus-btn" class="step-btn">+</button>
+            </div>
+            <span id="batch-selected-counter" class="file-chip">0 / 3</span>
+          </div>
+
+          <label for="batch-files-input" id="dropzone-batch" class="dropzone compact-dropzone">
+            <input id="batch-files-input" type="file" accept="image/*" multiple hidden />
+            <div id="dropzone-batch-text" class="dropzone-text"></div>
+          </label>
+
+          <div id="batch-preview-grid" class="multi-grid"></div>
+
+          <div class="video-box">
+            <strong id="video-section-title"></strong>
+            <div class="action-row wrap-row" style="margin-top:0;">
+              <button id="start-video-btn" type="button" class="btn btn-success btn-sm"></button>
+              <button id="stop-video-btn" type="button" class="btn btn-danger btn-sm" disabled></button>
+              <label for="upload-video-input" id="upload-video-label" class="btn btn-secondary btn-sm" style="cursor:pointer;"></label>
+              <input id="upload-video-input" type="file" accept="video/*" hidden />
+            </div>
+            <div id="video-rec-bar" class="rec-meta hidden">
+              <span id="video-rec-text"></span>
+              <span id="video-timer">00:00</span>
+            </div>
+            <video id="video-preview-el" controls playsinline class="video-player hidden"></video>
+          </div>
+
+          <div class="action-row wrap-row">
+            <button id="analyze-batch-btn" type="button" class="btn btn-primary" disabled></button>
+            <button id="clear-batch-btn" type="button" class="btn btn-secondary"></button>
+          </div>
+        </div>
+
+        <div id="panel-camera" class="card panel">
+          <h2 id="camera-heading" class="section-title"></h2>
+          <div class="camera-box">
+            <video id="camera-video" autoplay playsinline muted class="hidden"></video>
+            <canvas id="camera-canvas" class="hidden"></canvas>
+            <img id="camera-captured-img" alt="Captured" class="hidden" />
+            <div id="camera-placeholder" class="camera-placeholder"></div>
+          </div>
+
+          <div class="action-row wrap-row">
+            <button id="start-camera-btn" type="button" class="btn btn-primary"></button>
+            <button id="capture-analyze-btn" type="button" class="btn btn-success" disabled></button>
+            <button id="stop-camera-btn" type="button" class="btn btn-secondary" disabled></button>
+          </div>
+        </div>
+
+        <div id="panel-compare" class="card panel">
+          <h2 id="compare-heading" class="section-title"></h2>
+          <div class="compare-grid">
+            <div class="compare-slot">
+              <h3 id="compare-slot-1-title" class="slot-title"></h3>
+              <label for="compare-file-1" class="dropzone compact-dropzone">
+                <input id="compare-file-1" type="file" accept="image/*" hidden />
+                <span id="compare-drop-1-text"></span>
+              </label>
+              <div id="compare-preview-1-wrap" class="mini-preview hidden">
+                <img id="compare-preview-1" alt="Item 1" />
+              </div>
+              <div id="compare-result-1" class="mini-result"></div>
+            </div>
+
+            <div class="compare-slot">
+              <h3 id="compare-slot-2-title" class="slot-title"></h3>
+              <label for="compare-file-2" class="dropzone compact-dropzone">
+                <input id="compare-file-2" type="file" accept="image/*" hidden />
+                <span id="compare-drop-2-text"></span>
+              </label>
+              <div id="compare-preview-2-wrap" class="mini-preview hidden">
+                <img id="compare-preview-2" alt="Item 2" />
+              </div>
+              <div id="compare-result-2" class="mini-result"></div>
+            </div>
+          </div>
+
+          <div class="action-row">
+            <button id="compare-analyze-btn" type="button" class="btn btn-primary" disabled></button>
+            <button id="clear-compare-btn" type="button" class="btn btn-secondary"></button>
+          </div>
+        </div>
+  <div id="loading-box" class="card alert-info hidden">
+          <span class="spinner"></span>
+          <span id="loading-text"></span>
+        </div>
+
+        <div id="error-box" class="card alert-error hidden"></div>
+
+        <div id="result-card" class="card result-card hidden">
+          <div class="result-header">
+            <div>
+              <span id="label-result" class="result-kicker"></span>
+              <h2 id="result-main-label" class="result-title"></h2>
+              <p id="result-sub-item" class="result-sub"></p>
+            </div>
+            <div class="result-badges">
+              <div class="score-circle" id="result-score-ring">
+                <div class="score-inner">
+                  <span id="result-score-val">92</span>
+                  <span style="font-size:0.6rem; color:var(--muted);">/100</span>
+                </div>
+              </div>
+              <span id="result-status-pill" class="pill"></span>
+              <div class="confidence-box">
+                <span id="label-confidence-result" class="conf-label"></span>
+                <strong id="result-confidence-pct" class="conf-number">0%</strong>
+              </div>
+            </div>
+          </div>
+
+          <div id="shopping-assistant-box" class="shopping-box">
+            <div id="shopping-assistant-title" class="shopping-title"></div>
+            <p id="shopping-assistant-text" class="shopping-text"></p>
+          </div>
+
+          <div class="sub-section">
+            <h3 id="top3-heading" class="sub-heading"></h3>
+            <ul id="top3-list" class="top3-list"></ul>
+          </div>
+
+          <div class="sub-section">
+            <h3 id="details-heading" class="sub-heading"></h3>
+            <div class="details-list">
+              <div class="detail-row">
+                <span class="detail-key" id="key-state"></span>
+                <span class="detail-val" id="val-state"></span>
+              </div>
+              <div class="detail-row">
+                <span class="detail-key">raw_label</span>
+                <span class="detail-val" id="val-raw-label"></span>
+              </div>
+              <div class="detail-row">
+                <span class="detail-key">item_name</span>
+                <span class="detail-val" id="val-item-name"></span>
+              </div>
+              <div class="detail-row">
+                <span class="detail-key">status</span>
+                <span class="detail-val" id="val-status"></span>
+              </div>
+              <div class="detail-row">
+                <span class="detail-key">confidence_pct</span>
+                <span class="detail-val" id="val-confidence-pct"></span>
+              </div>
+              <div class="detail-row">
+                <span class="detail-key" id="key-shelf-life"></span>
+                <span class="detail-val" id="val-shelf-life"></span>
+              </div>
+              <div class="detail-row">
+                <span class="detail-key" id="key-recommendation"></span>
+                <span class="detail-val" id="val-recommendation"></span>
+              </div>
+              <div class="detail-row">
+                <span class="detail-key" id="key-alt-uses"></span>
+                <div class="detail-val" id="val-alt-uses"></div>
+              </div>
+              <div class="detail-row">
+                <span class="detail-key" id="key-compost"></span>
+                <span class="detail-val" id="val-compost"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <aside class="history-col">
+        <div class="card history-card">
+          <div class="history-header">
+            <h2 id="history-heading" class="section-title no-margin"></h2>
+            <button id="clear-history-btn" type="button" class="btn btn-danger-outline btn-sm"></button>
+          </div>
+
+          <div id="history-empty" class="empty-state"></div>
+          <div class="table-wrap">
+            <table id="history-table" class="history-table hidden">
+              <thead>
+                <tr>
+                  <th id="th-time"></th>
+                  <th id="th-class"></th>
+                  <th id="th-status"></th>
+                  <th id="th-conf"></th>
+                </tr>
+              </thead>
+              <tbody id="history-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+ <script>
+    const CONFIG = {
+      RAILWAY_BASE_URL: "https://fruitvegapp-production.up.railway.app",
+      PREDICT_ENDPOINT: "/predict",
+      HEALTH_ENDPOINT: "/health",
+      FILE_FIELD_NAME: "file"
+    };
+
+    const TRANSLATIONS = {
+      ar: {
+        pageTitle: "نظام تصنيف الفواكه والخضروات الذكي",
+        appTitle: "نظام تصنيف الفواكه والخضروات الذكي",
+        appSubtitle: "واجهة متكاملة متصلة بخدمة FastAPI لفحص الطزاجة، الصلاحية، والتوصيات",
+        langToggle: "English",
+        serverOnline: "السيرفر متصل",
+        serverOffline: "السيرفر غير متصل",
+        guidanceBanner: "تنبيه التصوير: يُرجى التصوير في مكان جيد الإضاءة، والتأكد من أن الثمرة واضحة وكاملة دون تغطية أو ظلال للحصول على أدق نتيجة.",
+        labelTheme: "الوضع",
+        themeLight: "نهاري",
+        themeDark: "ليلي",
+        labelAlign: "موضع الشاشة",
+        alignRight: "يمين",
+        alignCenter: "وسط",
+        alignLeft: "شمال",
+        labelConfidence: "حد الثقة الأدنى (%)",
+        modeUpload: "فحص صورة",
+        modeBatch: "صور متعددة وفيديو",
+        modeCamera: "الكاميرا المباشرة",
+        modeCompare: "مقارنة صورتين",
+        uploadHeading: "ارفعي صورة فاكهة أو خضار",
+        dropzoneSingle: "اضغطي هنا لاختيار صورة أو اسحبي الصورة إلى هنا",
+        analyzeSingle: "تحليل الصورة",
+        clearSingle: "مسح",
+        batchHeading: "فحص عدة صور وتصوير فيديو",
+        batchCountLabel: "عدد الصور المطلوب للفحص:",
+        dropzoneBatch: "اضغطي هنا لاختيار عدة صور أو اسحبيها إلى هنا",
+        videoSectionTitle: "تصوير أو رفع فيديو للفحص",
+        startVideo: "بدء تصوير فيديو",
+        stopVideo: "إيقاف التصوير",
+        uploadVideo: "رفع فيديو",
+        videoRecText: "جاري تسجيل الفيديو...",
+        analyzeBatch: "تحليل الصور والفيديو",
+        clearBatch: "مسح الكل",
+        cameraHeading: "الفحص عبر الكاميرا المباشرة",
+        cameraPlaceholder: "اضغطي على تشغيل الكاميرا لبدء البث المباشر",
+        startCamera: "تشغيل الكاميرا",
+        captureAnalyze: "التقاط وفحص الآن",
+        stopCamera: "إيقاف الكاميرا",
+        compareHeading: "مقارنة بين صورتين",
+        compareSlot1: "الصورة الأولى",
+        compareSlot2: "الصورة الثانية",
+        compareDrop1: "اختيار الصورة الأولى",
+        compareDrop2: "اختيار الصورة الثانية",
+        compareAnalyze: "تحليل ومقارنة الصورتين",
+        clearCompare: "مسح المقارنة",
+        loadingText: "جاري إرسال الصورة وتحليلها بواسطة الموديل...",
+        labelResult: "النتيجة",
+        labelConfidenceResult: "نسبة الثقة",
+        top3Heading: "أعلى 3 توقعات",
+        detailsHeading: "تفاصيل وتوصيات المنتج",
+        keyState: "الحالة",
+        keyShelfLife: "مدة الصلاحية",
+        keyRecommendation: "التوصية",
+        keyAltUses: "استخدامات بديلة",
+        keyCompost: "إرشادات التسميد / الكمبوست",
+        historyHeading: "سجل الفحوصات في الجلسة الحالية",
+        clearHistory: "مسح السجل",
+        historyEmpty: "لا توجد فحوصات مسجلة في الجلسة الحالية بعد.",
+        thTime: "الوقت",
+        thClass: "التصنيف",
+        thStatus: "الحالة",
+        thConf: "الثقة",
+        freshWord: "طازج",
+        rottenWord: "تالف / فاسد",
+        statusFreshBadge: "طازج (Fresh)",
+        statusRottenBadge: "تالف (Rotten)",
+        belowThresholdWarning: "تنبيه: نسبة الثقة أقل من الحد الأدنى المحدد ({min}%).",
+        shoppingTitle: "مساعد التسوق الذكي",
+        shoppingFreshMsg: "المنتج يبدو طازجًا ومناسبًا للشراء أو الاستهلاك الفوري، مع مراعاة تعليمات التخزين الموضحة.",
+        shoppingRottenMsg: "المنتج يظهر عليه علامات التلف؛ يُفضّل تجنّب شرائه أو استبعاده فورًا لتفادي انتقال التلف أو أي مخاطر صحية.",
+        errNoApiUrl: "من فضلك ضعي رابط سيرفر Railway الصحيح في إعدادات الكود (RAILWAY_BASE_URL).",
+        errRequestFailed: "تعذر الاتصال بالسيرفر أو حدث خطأ أثناء التحليل. تأكدي من تشغيل سيرفر Railway وتفعيل CORS.",
+        errCameraNotSupported: "المتصفح لا يدعم الكاميرا المباشرة أو لم يتم السماح بالوصول للكاميرا.",
+        errNeedTwoImages: "من فضلك اختاري الصورتين معًا لإجراء المقارنة.",
+        defaultShelfLifeFresh: "يُحفظ في مكان مناسب حسب نوع المنتج؛ راقبي تغير اللون أو الليونة.",
+        defaultShelfLifeRotten: "غير صالح للاستهلاك الطازج (يُستبعد).",
+        defaultRecFresh: "خزّنيه في ظروف مناسبة لنوعه وافصليه عن المنتجات سريعة النضج أو التلف.",
+        defaultRecRotten: "يُستبعد لتجنّب انتقال التلف أو أي مخاطر صحية.",
+        defaultCompost: "تقطيع البقايا العضوية غير المتعفنة بشدة يساعد على تحللها كسماد عضوي عند توفر نظام سماد مناسب.",
+        notAvailable: "غير متوفر"
+      },
+      en: {
+        pageTitle: "Smart Fruit & Vegetable Quality Assistant",
+        appTitle: "Smart Fruit & Vegetable Quality Assistant",
+        appSubtitle: "Integrated web interface connected to FastAPI for freshness check, shelf life, and care tips",
+        langToggle: "العربية",
+        serverOnline: "Server Online",
+        serverOffline: "Server Offline",
+        guidanceBanner: "Capture Tip: Please shoot in well-lit conditions and make sure the entire fruit/vegetable is clear and unobstructed for accurate results.",
+        labelTheme: "Theme",
+        themeLight: "Light",
+        themeDark: "Dark",
+        labelAlign: "Screen Alignment",
+        alignRight: "Right",
+        alignCenter: "Center",
+        alignLeft: "Left",
+        labelConfidence: "Minimum Confidence (%)",
+        modeUpload: "Inspect Image",
+        modeBatch: "Multi-Image & Video",
+        modeCamera: "Live Camera",
+        modeCompare: "Compare Two Images",
+        uploadHeading: "Upload a fruit or vegetable image",
+        dropzoneSingle: "Click here to choose an image or drag and drop it here",
+        analyzeSingle: "Analyze Image",
+        clearSingle: "Clear",
+        batchHeading: "Multi-Image Inspection & Video Capture",
+        batchCountLabel: "Target number of images:",
+        dropzoneBatch: "Click here to select multiple images or drag and drop them here",
+        videoSectionTitle: "Record or Upload Inspection Video",
+        startVideo: "Start Video Recording",
+        stopVideo: "Stop Recording",
+        uploadVideo: "Upload Video",
+        videoRecText: "Recording video...",
+        analyzeBatch: "Analyze Images & Video",
+        clearBatch: "Clear All",
+        cameraHeading: "Live Camera Inspection",
+        cameraPlaceholder: "Click Start Camera to begin live preview",
+        startCamera: "Start Camera",
+        captureAnalyze: "Capture & Inspect Now",
+        stopCamera: "Stop Camera",
+        compareHeading: "Compare Two Images",
+        compareSlot1: "First Image",
+        compareSlot2: "Second Image",
+        compareDrop1: "Choose first image",
+        compareDrop2: "Choose second image",
+        compareAnalyze: "Analyze & Compare Both",
+        clearCompare: "Clear Comparison",
+        loadingText: "Sending image and running model inference...",
+        labelResult: "Result",
+        labelConfidenceResult: "Confidence",
+        top3Heading: "Top 3 Predictions",
+        detailsHeading: "Product Details & Recommendations",
+        keyState: "Condition",
+        keyShelfLife: "Shelf Life",
+        keyRecommendation: "Recommendation",
+        keyAltUses: "Alternative Uses",
+        keyCompost: "Composting Guidance",
+        historyHeading: "Session Inspection History",
+        clearHistory: "Clear History",
+        historyEmpty: "No inspections recorded in this session yet.",
+        thTime: "Time",
+        thClass: "Class",
+        thStatus: "Status",
+        thConf: "Conf.",
+        freshWord: "Fresh",
+        rottenWord: "Rotten",
+        statusFreshBadge: "Fresh",
+        statusRottenBadge: "Rotten",
+        belowThresholdWarning: "Notice: Confidence is below your set minimum threshold ({min}%).",
+        shoppingTitle: "Smart Shopping Assistant",
+        shoppingFreshMsg: "The item appears fresh and suitable for purchase or immediate consumption following the storage tips below.",
+        shoppingRottenMsg: "The item shows signs of spoilage; avoid purchasing or discard promptly to prevent cross-contamination or health risks.",
+        errNoApiUrl: "Please set a valid Railway server URL in the code configuration (RAILWAY_BASE_URL).",
+        errRequestFailed: "Could not reach the server or an error occurred during inference. Check that Railway is running and CORS is enabled.",
+        errCameraNotSupported: "Live camera is not supported in this browser or camera permission was denied.",
+        errNeedTwoImages: "Please select both images before running a comparison.",
+        defaultShelfLifeFresh: "Store according to produce type and monitor firmness or color changes.",
+        defaultShelfLifeRotten: "Not suitable for fresh consumption (discard).",
+        defaultRecFresh: "Store properly and keep away from ethylene-producing or spoiling produce.",
+        defaultRecRotten: "Discard to prevent spoilage spread or health risks.",
+        defaultCompost: "Chopping non-severely spoiled organic scraps helps them break down into compost where composting is available.",
+        notAvailable: "N/A"
+      }
+    };
+
+    const ITEM_NAMES_AR = {
+      apple: "تفاح", banana: "موز", orange: "برتقال", strawberry: "فراولة",
+      tomato: "طماطم", potato: "بطاطس", cucumber: "خيار", mango: "مانجو",
+      grape: "عنب", grapes: "عنب", lemon: "ليمون", carrot: "جزر",
+      onion: "بصل", garlic: "ثوم", pepper: "فلفل", bellpepper: "فلفل رومي",
+      watermelon: "بطيخ", pineapple: "أناناس", peach: "خوخ", pear: "كمثرى",
+      avocado: "أفوكادو", cabbage: "كرنب", broccoli: "بروكلي", lettuce: "خس"
+    };
+ let currentLang = "ar";
+    let sessionHistory = [];
+    let singleFile = null;
+    let batchFiles = [];
+    let batchTargetCount = 3;
+    let recordedVideoFile = null;
+    let videoStream = null;
+    let mediaRecorder = null;
+    let recordedChunks = [];
+    let videoTimerInterval = null;
+    let videoSeconds = 0;
+    let compareFile1 = null;
+    let compareFile2 = null;
+    let cameraStream = null;
+    let lastRenderedData = null;
+
+    const $ = (id) => document.getElementById(id);
+
+    function t(key) {
+      return TRANSLATIONS[currentLang][key] || TRANSLATIONS.ar[key] || key;
+    }
+
+    function normalizeStatus(rawStatus, rawLabel) {
+      const combined = `${rawStatus || ""} ${rawLabel || ""}`.toLowerCase();
+      if (combined.includes("rotten") || combined.includes("spoiled") || combined.includes("تالف") || combined.includes("فاسد")) {
+        return "rotten";
+      }
+      return "fresh";
+    }
+
+    function formatItemName(itemName, rawLabel) {
+      const cleanRaw = (rawLabel || "").trim();
+      let base = (itemName || "").trim();
+      if (!base && cleanRaw) {
+        base = cleanRaw.replace(/^(fresh|rotten|spoiled|طازج|تالف|فاسد)[_\-\s]*/i, "").trim();
+      }
+      const key = base.toLowerCase().replace(/[^a-z]/g, "");
+      if (currentLang === "ar") {
+        return ITEM_NAMES_AR[key] || base || cleanRaw || t("notAvailable");
+      }
+      return base || cleanRaw || t("notAvailable");
+    }
+
+    function formatStatusText(statusKey) {
+      if (statusKey === "rotten") {
+        return currentLang === "ar" ? "تالف / غير طازج (Rotten)" : "Rotten";
+      }
+      return currentLang === "ar" ? "طازج (Fresh)" : "Fresh";
+    }
+
+    function updateBatchCounter() {
+      $("batch-target-count").textContent = String(batchTargetCount);
+      $("batch-selected-counter").textContent = `${batchFiles.length} / ${batchTargetCount}`;
+      $("analyze-batch-btn").disabled = !(batchFiles.length > 0 || recordedVideoFile);
+    }
+
+    function applyLanguage(lang) {
+      currentLang = lang === "en" ? "en" : "ar";
+      document.documentElement.lang = currentLang;
+      document.documentElement.dir = currentLang === "ar" ? "rtl" : "ltr";
+      document.title = t("pageTitle");
+
+      $("app-title").textContent = t("appTitle");
+      $("app-subtitle").textContent = t("appSubtitle");
+      $("lang-toggle-btn").textContent = t("langToggle");
+      $("guidance-banner-text").textContent = t("guidanceBanner");
+
+      $("label-theme").textContent = t("labelTheme");
+      $("theme-light-btn").textContent = t("themeLight");
+      $("theme-dark-btn").textContent = t("themeDark");
+
+      $("label-align").textContent = t("labelAlign");
+      $("align-right-btn").textContent = t("alignRight");
+      $("align-center-btn").textContent = t("alignCenter");
+      $("align-left-btn").textContent = t("alignLeft");
+
+      $("label-confidence").textContent = t("labelConfidence");
+
+      $("mode-upload-btn").textContent = t("modeUpload");
+      $("mode-batch-btn").textContent = t("modeBatch");
+      $("mode-camera-btn").textContent = t("modeCamera");
+      $("mode-compare-btn").textContent = t("modeCompare");
+
+      $("upload-heading").textContent = t("uploadHeading");
+      $("dropzone-single-text").textContent = t("dropzoneSingle");
+      $("analyze-single-btn").textContent = t("analyzeSingle");
+      $("clear-single-btn").textContent = t("clearSingle");
+
+      $("batch-heading").textContent = t("batchHeading");
+      $("batch-count-label").textContent = t("batchCountLabel");
+      $("dropzone-batch-text").textContent = t("dropzoneBatch");
+      $("video-section-title").textContent = t("videoSectionTitle");
+      $("start-video-btn").textContent = t("startVideo");
+      $("stop-video-btn").textContent = t("stopVideo");
+      $("upload-video-label").textContent = t("uploadVideo");
+      $("video-rec-text").textContent = t("videoRecText");
+      $("analyze-batch-btn").textContent = t("analyzeBatch");
+      $("clear-batch-btn").textContent = t("clearBatch");
+
+      $("camera-heading").textContent = t("cameraHeading");
+      $("camera-placeholder").textContent = t("cameraPlaceholder");
+      $("start-camera-btn").textContent = t("startCamera");
+      $("capture-analyze-btn").textContent = t("captureAnalyze");
+      $("stop-camera-btn").textContent = t("stopCamera");
+
+      $("compare-heading").textContent = t("compareHeading");
+      $("compare-slot-1-title").textContent = t("compareSlot1");
+      $("compare-slot-2-title").textContent = t("compareSlot2");
+      $("compare-drop-1-text").textContent = t("compareDrop1");
+      $("compare-drop-2-text").textContent = t("compareDrop2");
+      $("compare-analyze-btn").textContent = t("compareAnalyze");
+      $("clear-compare-btn").textContent = t("clearCompare");
+
+      $("loading-text").textContent = t("loadingText");
+      $("label-result").textContent = t("labelResult");
+      $("label-confidence-result").textContent = t("labelConfidenceResult");
+      $("top3-heading").textContent = t("top3Heading");
+      $("details-heading").textContent = t("detailsHeading");
+
+      $("key-state").textContent = t("keyState");
+      $("key-shelf-life").textContent = t("keyShelfLife");
+      $("key-recommendation").textContent = t("keyRecommendation");
+      $("key-alt-uses").textContent = t("keyAltUses");
+      $("key-compost").textContent = t("keyCompost");
+
+      $("history-heading").textContent = t("historyHeading");
+      $("clear-history-btn").textContent = t("clearHistory");
+      $("history-empty").textContent = t("historyEmpty");
+      $("th-time").textContent = t("thTime");
+      $("th-class").textContent = t("thClass");
+      $("th-status").textContent = t("thStatus");
+      $("th-conf").textContent = t("thConf");
+
+      checkServerHealth();
+      renderHistory();
+      if (lastRenderedData) renderPredictionResult(lastRenderedData);
+    }
+function setServerStatus(isOnline) {
+      const badge = $("server-status-badge");
+      const textEl = $("server-status-text");
+      badge.classList.remove("status-online", "status-offline");
+      if (isOnline) {
+        badge.classList.add("status-online");
+        textEl.textContent = t("serverOnline");
+      } else {
+        badge.classList.add("status-offline");
+        textEl.textContent = t("serverOffline");
+      }
+    }
+
+    async function checkServerHealth() {
+      const baseUrl = (CONFIG.RAILWAY_BASE_URL || "").trim().replace(/\/+$/, "");
+      if (!baseUrl || baseUrl.includes("YOUR-RAILWAY-APP")) {
+        setServerStatus(false);
+        return;
+      }
+      try {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 3500);
+        const res = await fetch(`${baseUrl}${CONFIG.HEALTH_ENDPOINT}`, {
+          method: "GET",
+          signal: controller.signal
+        });
+        clearTimeout(timer);
+        setServerStatus(res.ok);
+      } catch (_) {
+        setServerStatus(false);
+      }
+    }
+
+    function showLoading(show) { $("loading-box").classList.toggle("hidden", !show); }
+
+    function showError(msg) {
+      const box = $("error-box");
+      if (!msg) {
+        box.textContent = "";
+        box.classList.add("hidden");
+        return;
+      }
+      box.textContent = msg;
+      box.classList.remove("hidden");
+    }
+
+    function buildPredictUrl() {
+      const baseUrl = (CONFIG.RAILWAY_BASE_URL || "").trim().replace(/\/+$/, "");
+      const endpoint = (CONFIG.PREDICT_ENDPOINT || "/predict").trim();
+      return `${baseUrl}${endpoint.startsWith("/") ? endpoint : `/${endpoint}`}`;
+    }
+
+    async function sendMediaToRailway(file) {
+      const baseUrl = (CONFIG.RAILWAY_BASE_URL || "").trim();
+      if (!baseUrl || baseUrl.includes("YOUR-RAILWAY-APP")) {
+        throw new Error(t("errNoApiUrl"));
+      }
+      const formData = new FormData();
+      formData.append(CONFIG.FILE_FIELD_NAME, file, file.name || "capture.jpg");
+      const minConf = Number($("confidence-slider").value || 65);
+      formData.append("min_confidence", String(minConf));
+
+      const response = await fetch(buildPredictUrl(), { method: "POST", body: formData });
+      if (!response.ok) throw new Error(`${t("errRequestFailed")} (HTTP ${response.status})`);
+      setServerStatus(true);
+      return await response.json();
+    }
+
+    function extractTop3(data) {
+      if (Array.isArray(data.top_3) && data.top_3.length) {
+        return data.top_3.slice(0, 3).map((item) => ({
+          label: item.label || item.class_name || item.raw_label || t("notAvailable"),
+          pct: Number(item.confidence_pct ?? item.pct ?? ((item.confidence ?? item.score ?? 0) * 100)).toFixed(2)
+        }));
+      }
+      if (Array.isArray(data.top3) && data.top3.length) {
+        return data.top3.slice(0, 3).map((item) => ({
+          label: item.label || item.class_name || t("notAvailable"),
+          pct: Number(item.confidence_pct ?? ((item.confidence ?? 0) * 100)).toFixed(2)
+        }));
+      }
+      if (data.predictions && typeof data.predictions === "object") {
+        return Object.entries(data.predictions)
+          .sort((a, b) => Number(b[1]) - Number(a[1]))
+          .slice(0, 3)
+          .map(([label, val]) => ({
+            label,
+            pct: Number(Number(val) <= 1 ? Number(val) * 100 : Number(val)).toFixed(2)
+          }));
+      }
+      const mainLabel = data.raw_label || data.label || data.class_name || t("notAvailable");
+      const mainPct = Number(data.confidence_pct ?? ((data.confidence ?? 0) * 100)).toFixed(2);
+      return [{ label: mainLabel, pct: mainPct }];
+    }
+
+    function renderAlternativeUses(altUses, statusKey) {
+      const container = $("val-alt-uses");
+      container.innerHTML = "";
+      let list = [];
+      if (Array.isArray(altUses) && altUses.length) {
+        list = altUses;
+      } else if (typeof altUses === "string" && altUses.trim()) {
+        list = [altUses.trim()];
+      } else {
+        list = currentLang === "ar"
+          ? (statusKey === "rotten"
+              ? ["استبعاده إذا كان تالفًا أو متعفنًا، أو تحويله لسماد عضوي إن أمكن"]
+              : ["استهلاكه طازجًا أو إضافته للعصائر والوصفات المناسبة بعد الغسيل الجيد"])
+          : (statusKey === "rotten"
+              ? ["Discard if spoiled/moldy, or divert to compost where safe and appropriate"]
+              : ["Consume fresh or use in smoothies, salads, or cooking after proper washing"]);
+      }
+      const ul = document.createElement("ul");
+      list.forEach((entry) => {
+        const li = document.createElement("li");
+        li.textContent = String(entry);
+        ul.appendChild(li);
+      });
+      container.appendChild(ul);
+    }
+
+    function renderPredictionResult(data) {
+      lastRenderedData = data;
+      const rawLabel = data.raw_label || data.label || data.class_name || t("notAvailable");
+      const statusKey = normalizeStatus(data.status || data.state, rawLabel);
+      const itemNameFormatted = formatItemName(data.item_name, rawLabel);
+
+      let pctNum = Number(data.confidence_pct);
+      if (Number.isNaN(pctNum) && data.confidence !== undefined) {
+        const rawConf = Number(data.confidence);
+        pctNum = rawConf <= 1 ? rawConf * 100 : rawConf;
+      }
+      if (Number.isNaN(pctNum)) pctNum = 0;
+      const pctStr = `${pctNum.toFixed(2)}%`;
+      const scoreVal = Math.max(0, Math.min(100, Math.round(Number(data.score ?? pctNum))));
+      const minThresh = Number($("confidence-slider").value || 65);
+
+      $("result-main-label").textContent = rawLabel;
+      $("result-sub-item").textContent = `${itemNameFormatted} • ${formatStatusText(statusKey)}`;
+      $("result-score-val").textContent = String(scoreVal);
+      $("result-score-ring").style.background = `conic-gradient(var(--fresh) 0% ${scoreVal}%, var(--border) ${scoreVal}% 100%)`;
+
+      const pill = $("result-status-pill");
+      pill.textContent = statusKey === "rotten" ? t("statusRottenBadge") : t("statusFreshBadge");
+      pill.classList.remove("pill-fresh", "pill-rotten");
+      pill.classList.add(statusKey === "rotten" ? "pill-rotten" : "pill-fresh");
+
+      $("result-confidence-pct").textContent = pctStr;
+
+      let advice = statusKey === "rotten" ? t("shoppingRottenMsg") : t("shoppingFreshMsg");
+      if (pctNum < minThresh) {
+        advice += ` ${t("belowThresholdWarning").replace("{min}", String(minThresh))}`;
+      }
+      $("shopping-assistant-title").textContent = t("shoppingTitle");
+      $("shopping-assistant-text").textContent = advice;
+
+      const top3List = $("top3-list");
+      top3List.innerHTML = "";
+      extractTop3(data).forEach((item, idx) => {
+        const li = document.createElement("li");
+        li.className = "top3-item";
+        li.innerHTML = `<span>#${idx + 1} — <strong>${item.label}</strong></span><span>${item.pct}%</span>`;
+        top3List.appendChild(li);
+      });
+
+      $("val-state").textContent = statusKey === "rotten" ? t("rottenWord") : t("freshWord");
+      $("val-raw-label").textContent = rawLabel;
+      $("val-item-name").textContent = data.item_name || itemNameFormatted;
+      $("val-status").textContent = data.status || formatStatusText(statusKey);
+      $("val-confidence-pct").textContent = pctStr;
+      $("val-shelf-life").textContent = data.shelf_life || (statusKey === "rotten" ? t("defaultShelfLifeRotten") : t("defaultShelfLifeFresh"));
+      $("val-recommendation").textContent = data.recommendation || (statusKey === "rotten" ? t("defaultRecRotten") : t("defaultRecFresh"));
+      renderAlternativeUses(data.alternative_uses, statusKey);
+      $("val-compost").textContent = data.compost_guidance || t("defaultCompost");
+
+      $("result-card").classList.remove("hidden");
+    }
+
+    function addHistoryEntry(data) {
+      const rawLabel = data.raw_label || data.label || data.class_name || t("notAvailable");
+      const statusKey = normalizeStatus(data.status || data.state, rawLabel);
+      let pctNum = Number(data.confidence_pct);
+      if (Number.isNaN(pctNum) && data.confidence !== undefined) {
+        const rawConf = Number(data.confidence);
+        pctNum = rawConf <= 1 ? rawConf * 100 : rawConf;
+      }
+      if (Number.isNaN(pctNum)) pctNum = 0;
+
+      const now = new Date();
+      sessionHistory.unshift({
+        time: now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }),
+        label: rawLabel,
+        statusKey,
+        conf: `${pctNum.toFixed(2)}%`
+      });
+      renderHistory();
+    }
+
+    function renderHistory() {
+      const emptyEl = $("history-empty");
+      const tableEl = $("history-table");
+      const tbody = $("history-tbody");
+
+      if (!sessionHistory.length) {
+        emptyEl.classList.remove("hidden");
+        tableEl.classList.add("hidden");
+        tbody.innerHTML = "";
+        return;
+      }
+
+      emptyEl.classList.add("hidden");
+      tableEl.classList.remove("hidden");
+      tbody.innerHTML = "";
+
+      sessionHistory.forEach((row) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${row.time}</td>
+          <td>${row.label}</td>
+          <td>${row.statusKey === "rotten" ? t("rottenWord") : t("freshWord")}</td>
+          <td>${row.conf}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+ function renderBatchGrid() {
+      const grid = $("batch-preview-grid");
+      grid.innerHTML = "";
+      batchFiles.forEach((file, idx) => {
+        const card = document.createElement("div");
+        card.className = "thumb-card";
+        card.innerHTML = `
+          <img src="${URL.createObjectURL(file)}" alt="Batch ${idx + 1}" />
+          <button type="button" class="thumb-del" data-idx="${idx}">×</button>
+        `;
+        card.querySelector(".thumb-del").addEventListener("click", () => {
+          batchFiles.splice(idx, 1);
+          renderBatchGrid();
+          updateBatchCounter();
+        });
+        grid.appendChild(card);
+      });
+      updateBatchCounter();
+    }
+
+    $("batch-minus-btn").addEventListener("click", () => {
+      if (batchTargetCount > 1) {
+        batchTargetCount--;
+        if (batchFiles.length > batchTargetCount) {
+          batchFiles = batchFiles.slice(0, batchTargetCount);
+          renderBatchGrid();
+        }
+        updateBatchCounter();
+      }
+    });
+
+    $("batch-plus-btn").addEventListener("click", () => {
+      if (batchTargetCount < 20) {
+        batchTargetCount++;
+        updateBatchCounter();
+      }
+    });
+
+    $("batch-files-input").addEventListener("change", (e) => {
+      const selected = Array.from(e.target.files || []);
+      if (!selected.length) return;
+      batchFiles = [...batchFiles, ...selected].slice(0, batchTargetCount);
+      e.target.value = "";
+      renderBatchGrid();
+      showError("");
+    });
+
+    $("start-video-btn").addEventListener("click", async () => {
+      showError("");
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showError(t("errCameraNotSupported"));
+        return;
+      }
+      try {
+        videoStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: "environment" } },
+          audio: false
+        });
+        recordedChunks = [];
+        const mimeType = MediaRecorder.isTypeSupported("video/webm") ? "video/webm" : "";
+        mediaRecorder = mimeType ? new MediaRecorder(videoStream, { mimeType }) : new MediaRecorder(videoStream);
+
+        mediaRecorder.ondataavailable = (ev) => {
+          if (ev.data && ev.data.size > 0) recordedChunks.push(ev.data);
+        };
+
+        mediaRecorder.onstop = () => {
+          const blob = new Blob(recordedChunks, { type: mimeType || "video/mp4" });
+          recordedVideoFile = new File([blob], "inspection_video.webm", { type: blob.type || "video/webm" });
+          const vidEl = $("video-preview-el");
+          vidEl.src = URL.createObjectURL(recordedVideoFile);
+          vidEl.classList.remove("hidden");
+          updateBatchCounter();
+        };
+
+        mediaRecorder.start();
+        $("start-video-btn").disabled = true;
+        $("stop-video-btn").disabled = false;
+        $("video-rec-bar").classList.remove("hidden");
+
+        videoSeconds = 0;
+        $("video-timer").textContent = "00:00";
+        videoTimerInterval = setInterval(() => {
+          videoSeconds++;
+          const m = String(Math.floor(videoSeconds / 60)).padStart(2, "0");
+          const s = String(videoSeconds % 60).padStart(2, "0");
+          $("video-timer").textContent = `${m}:${s}`;
+        }, 1000);
+      } catch (_) {
+        showError(t("errCameraNotSupported"));
+      }
+    });
+
+    function stopVideoStreamOnly() {
+      if (mediaRecorder && mediaRecorder.state !== "inactive") mediaRecorder.stop();
+      if (videoStream) {
+        videoStream.getTracks().forEach((tr) => tr.stop());
+        videoStream = null;
+      }
+      clearInterval(videoTimerInterval);
+      $("start-video-btn").disabled = false;
+      $("stop-video-btn").disabled = true;
+      $("video-rec-bar").classList.add("hidden");
+    }
+
+    $("stop-video-btn").addEventListener("click", stopVideoStreamOnly);
+
+    $("upload-video-input").addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      recordedVideoFile = file;
+      const vidEl = $("video-preview-el");
+      vidEl.src = URL.createObjectURL(file);
+      vidEl.classList.remove("hidden");
+      updateBatchCounter();
+      showError("");
+    });
+
+    $("clear-batch-btn").addEventListener("click", () => {
+      stopVideoStreamOnly();
+      batchFiles = [];
+      recordedVideoFile = null;
+      $("batch-files-input").value = "";
+      $("upload-video-input").value = "";
+      $("video-preview-el").classList.add("hidden");
+      $("video-preview-el").removeAttribute("src");
+      renderBatchGrid();
+      showError("");
+    });
+
+    $("analyze-batch-btn").addEventListener("click", async () => {
+      if (!batchFiles.length && !recordedVideoFile) return;
+      showError("");
+      showLoading(true);
+      try {
+        const itemsToSend = [...batchFiles];
+        if (recordedVideoFile) itemsToSend.push(recordedVideoFile);
+
+        let primaryResult = null;
+        for (const mediaFile of itemsToSend) {
+          const res = await sendMediaToRailway(mediaFile);
+          if (!primaryResult) primaryResult = res;
+          addHistoryEntry(res);
+        }
+        if (primaryResult) renderPredictionResult(primaryResult);
+      } catch (err) {
+        showError(err.message || t("errRequestFailed"));
+      } finally {
+        showLoading(false);
+      }
+    });
+ document.querySelectorAll("[data-theme-choice]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const choice = btn.getAttribute("data-theme-choice");
+        document.body.setAttribute("data-theme", choice);
+        document.querySelectorAll("[data-theme-choice]").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+      });
+    });
+
+    document.querySelectorAll("[data-align-choice]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const choice = btn.getAttribute("data-align-choice");
+        document.body.setAttribute("data-align", choice);
+        document.querySelectorAll("[data-align-choice]").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+      });
+    });
+
+    document.querySelectorAll(".mode-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const mode = btn.getAttribute("data-mode");
+        document.querySelectorAll(".mode-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+
+        $("panel-upload").classList.toggle("active", mode === "upload");
+        $("panel-batch").classList.toggle("active", mode === "batch");
+        $("panel-camera").classList.toggle("active", mode === "camera");
+        $("panel-compare").classList.toggle("active", mode === "compare");
+        showError("");
+      });
+    });
+
+    $("lang-toggle-btn").addEventListener("click", () => {
+      applyLanguage(currentLang === "ar" ? "en" : "ar");
+    });
+
+    $("confidence-slider").addEventListener("input", (e) => {
+      $("confidence-value").textContent = `${e.target.value}%`;
+      if (lastRenderedData) renderPredictionResult(lastRenderedData);
+    });
+
+    $("single-file-input").addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      singleFile = file;
+      $("single-file-name").textContent = file.name;
+      $("single-file-name").classList.remove("hidden");
+      $("single-preview-img").src = URL.createObjectURL(file);
+      $("single-preview-box").classList.remove("hidden");
+      $("analyze-single-btn").disabled = false;
+      showError("");
+    });
+
+    $("clear-single-btn").addEventListener("click", () => {
+      singleFile = null;
+      $("single-file-input").value = "";
+      $("single-file-name").classList.add("hidden");
+      $("single-preview-box").classList.add("hidden");
+      $("single-preview-img").removeAttribute("src");
+      $("analyze-single-btn").disabled = true;
+      showError("");
+    });
+
+    $("analyze-single-btn").addEventListener("click", async () => {
+      if (!singleFile) return;
+      showError("");
+      showLoading(true);
+      try {
+        const data = await sendMediaToRailway(singleFile);
+        renderPredictionResult(data);
+        addHistoryEntry(data);
+      } catch (err) {
+        showError(err.message || t("errRequestFailed"));
+      } finally {
+        showLoading(false);
+      }
+    });
+
+    $("start-camera-btn").addEventListener("click", async () => {
+      showError("");
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showError(t("errCameraNotSupported"));
+        return;
+      }
+      try {
+        cameraStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: "environment" } },
+          audio: false
+        });
+        const video = $("camera-video");
+        video.srcObject = cameraStream;
+        video.classList.remove("hidden");
+        $("camera-placeholder").classList.add("hidden");
+        $("camera-captured-img").classList.add("hidden");
+        $("capture-analyze-btn").disabled = false;
+        $("stop-camera-btn").disabled = false;
+      } catch (_) {
+        showError(t("errCameraNotSupported"));
+      }
+    });
+
+    $("stop-camera-btn").addEventListener("click", () => {
+      if (cameraStream) {
+        cameraStream.getTracks().forEach((track) => track.stop());
+        cameraStream = null;
+      }
+      $("camera-video").classList.add("hidden");
+      $("camera-placeholder").classList.remove("hidden");
+      $("capture-analyze-btn").disabled = true;
+      $("stop-camera-btn").disabled = true;
+    });
+
+    $("capture-analyze-btn").addEventListener("click", async () => {
+      const video = $("camera-video");
+      const canvas = $("camera-canvas");
+      if (!video.videoWidth || !video.videoHeight) return;
+
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+      const capturedImg = $("camera-captured-img");
+      capturedImg.src = canvas.toDataURL("image/jpeg", 0.9);
+      capturedImg.classList.remove("hidden");
+
+      canvas.toBlob(async (blob) => {
+        if (!blob) return;
+        const capturedFile = new File([blob], "camera_capture.jpg", { type: "image/jpeg" });
+        showError("");
+        showLoading(true);
+        try {
+          const data = await sendMediaToRailway(capturedFile);
+          renderPredictionResult(data);
+          addHistoryEntry(data);
+        } catch (err) {
+          showError(err.message || t("errRequestFailed"));
+        } finally {
+          showLoading(false);
+        }
+      }, "image/jpeg", 0.9);
+    });
+
+    function updateCompareButtonState() {
+      $("compare-analyze-btn").disabled = !(compareFile1 && compareFile2);
+    }
+
+    $("compare-file-1").addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      compareFile1 = file;
+      $("compare-preview-1").src = URL.createObjectURL(file);
+      $("compare-preview-1-wrap").classList.remove("hidden");
+      $("compare-result-1").textContent = file.name;
+      updateCompareButtonState();
+    });
+
+    $("compare-file-2").addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      compareFile2 = file;
+      $("compare-preview-2").src = URL.createObjectURL(file);
+      $("compare-preview-2-wrap").classList.remove("hidden");
+      $("compare-result-2").textContent = file.name;
+      updateCompareButtonState();
+    });
+
+    $("clear-compare-btn").addEventListener("click", () => {
+      compareFile1 = null;
+      compareFile2 = null;
+      $("compare-file-1").value = "";
+      $("compare-file-2").value = "";
+      $("compare-preview-1-wrap").classList.add("hidden");
+      $("compare-preview-2-wrap").classList.add("hidden");
+      $("compare-result-1").textContent = "";
+      $("compare-result-2").textContent = "";
+      updateCompareButtonState();
+      showError("");
+    });
+
+    $("compare-analyze-btn").addEventListener("click", async () => {
+      if (!compareFile1 || !compareFile2) {
+        showError(t("errNeedTwoImages"));
+        return;
+      }
+      showError("");
+      showLoading(true);
+      try {
+        const [res1, res2] = await Promise.all([
+          sendMediaToRailway(compareFile1),
+          sendMediaToRailway(compareFile2)
+        ]);
+
+        const formatSummary = (res) => {
+          const lbl = res.raw_label || res.label || res.class_name || t("notAvailable");
+          const st = formatStatusText(normalizeStatus(res.status || res.state, lbl));
+          const pct = Number(res.confidence_pct ?? ((res.confidence ?? 0) * 100)).toFixed(2);
+          return `${lbl} — ${st} (${pct}%)`;
+        };
+
+        $("compare-result-1").textContent = formatSummary(res1);
+        $("compare-result-2").textContent = formatSummary(res2);
+
+        addHistoryEntry(res1);
+        addHistoryEntry(res2);
+        renderPredictionResult(res1);
+      } catch (err) {
+        showError(err.message || t("errRequestFailed"));
+      } finally {
+        showLoading(false);
+      }
+    });
+
+    $("clear-history-btn").addEventListener("click", () => {
+      sessionHistory = [];
+      renderHistory();
+    });
+
+    updateBatchCounter();
+    applyLanguage("ar");
+  </script>
+</body>
+</html>                           
