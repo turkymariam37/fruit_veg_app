@@ -1,9 +1,0 @@
-fastapi
-uvicorn[standard]
-python-multipart
-torch
-torchvision
-Pillow
-numpy
-pandas
-opencv-python-headless
